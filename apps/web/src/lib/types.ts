@@ -393,6 +393,42 @@ export interface OrderSummary {
   months: { month: string; count: number }[];
 }
 
+// ---------------------------------------------------------------- caja (la plata que entró, día por día)
+/** SENA: primer pago y queda saldo · A_CUENTA: otro pago parcial · SALDO: el que termina de cancelar · TOTAL: un solo pago por todo */
+export type CashConcept = 'SENA' | 'A_CUENTA' | 'SALDO' | 'TOTAL';
+export type CashByMethod = Record<PaymentMethod, number>;
+
+export interface CashPayment {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  concept: CashConcept;
+  note: string | null;
+  paidAt: string;
+  user: string | null;
+  order: { id: string; ref: string; customerName: string; title: string; total: number | null; balance: number; status: WorkOrderStatus };
+}
+
+export interface CashDay {
+  /** YYYY-MM-DD en la hora del taller */
+  day: string;
+  amount: number;
+  count: number;
+  byMethod: CashByMethod;
+  payments: CashPayment[];
+}
+
+export interface CashReport {
+  from: string;
+  to: string;
+  today: string;
+  quick: { today: number; week: number; month: number; weekFrom: string; monthFrom: string };
+  total: { amount: number; count: number; byMethod: CashByMethod };
+  /** Días con movimientos, del más nuevo al más viejo */
+  days: CashDay[];
+  truncated: boolean;
+}
+
 export interface OrderCustomer {
   name: string;
   phone: string | null;

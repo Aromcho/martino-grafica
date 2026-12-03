@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { DndContext, DragOverlay, MouseSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, Loader2, PackageCheck, Plus, Search, X } from 'lucide-react';
+import { ArrowRight, Check, Loader2, PackageCheck, Plus, Search, Wallet, X } from 'lucide-react';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { DeliveryIcon, DueChip, ORDER_DOT, OrderStatusBadge, PaymentPill, useDebounced } from '@/components/admin/orders/bits';
@@ -346,9 +346,14 @@ function OrdersPage() {
         title="Pedidos"
         text="Lo que se encarga en el local: anotalo, seguí en qué está y pasale el link de seguimiento al cliente."
         actions={
-          <Btn variant="lime" onClick={() => setDrawer(true)} className="h-12 px-5 text-base">
-            <Plus className="size-5" strokeWidth={2.6} /> Nuevo pedido
-          </Btn>
+          <>
+            <Link href="/admin/caja" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-lg bg-white px-4.5 text-[0.95rem] font-bold text-ink ring-1 ring-black/15 transition-shadow hover:ring-black/40">
+              <Wallet className="size-5" /> Caja
+            </Link>
+            <Btn variant="lime" onClick={() => setDrawer(true)} className="h-12 px-5 text-base">
+              <Plus className="size-5" strokeWidth={2.6} /> Nuevo pedido
+            </Btn>
+          </>
         }
       />
 

@@ -22,6 +22,7 @@ import {
   Tags,
   SquareStack,
   Users,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -39,6 +40,7 @@ const NAV: { title?: string; items: Item[] }[] = [
     items: [
       { href: '/admin', label: 'Inicio', icon: LayoutDashboard },
       { href: '/admin/pedidos', label: 'Pedidos', icon: ClipboardList, badge: 'orders' },
+      { href: '/admin/caja', label: 'Caja', icon: Wallet },
       { href: '/admin/consultas', label: 'Consultas web', icon: Inbox, badge: 'quotes' },
     ],
   },

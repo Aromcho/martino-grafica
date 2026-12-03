@@ -1,5 +1,5 @@
 import { formatDate, money } from './format';
-import type { DeliveryMethod, PaymentMethod, WorkOrder, WorkOrderStatus } from './types';
+import type { CashConcept, DeliveryMethod, PaymentMethod, WorkOrder, WorkOrderStatus } from './types';
 
 /** Pedidos del taller: nombres, orden y textos compartidos entre el panel y el seguimiento público */
 export const ORDER_STATUS_LABEL: Record<WorkOrderStatus, string> = {
@@ -59,6 +59,9 @@ export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'OTRO', label: 'Otro' },
 ];
 export const methodLabel = (m: string) => PAYMENT_METHODS.find((x) => x.value === m)?.label ?? m;
+
+/** Qué fue cada cobro dentro de su pedido (para la caja) */
+export const CASH_CONCEPT_LABEL: Record<CashConcept, string> = { SENA: 'Seña', A_CUENTA: 'Pago a cuenta', SALDO: 'Saldo', TOTAL: 'Pago total' };
 
 /** Trabajos que más se piden en el mostrador (salen de la planilla del taller) */
 export const COMMON_JOBS = ['Stickers', 'Calcos', 'Vinilo impreso', 'Vinilo de corte', 'Lona', 'Remeras', 'DTF', 'Ploteo vehicular', 'Ploteo de vidriera', 'Cartel', 'Esmerilado', 'Corpóreas', 'Tarjetas', 'Gorras'];

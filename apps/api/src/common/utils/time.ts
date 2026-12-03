@@ -27,3 +27,23 @@ export function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + (m || 0);
 }
+
+/** true si es un día real del calendario con formato YYYY-MM-DD (2026-02-30 no lo es) */
+export function isYmd(s: unknown): s is string {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+/** Suma (o resta) días a un YYYY-MM-DD */
+export function addDays(ymd: string, n: number): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Días que van de `a` a `b` (negativo si `b` es anterior) */
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
+
+/** Las 00:00 de ese día en el taller. Argentina no cambia la hora: siempre UTC-3 */
+export const dayStart = (ymd: string) => new Date(`${ymd}T00:00:00-03:00`);

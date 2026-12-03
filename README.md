@@ -44,6 +44,14 @@ Después:
 - Lo que llega desde la web (presupuestos, consultas y compras de la tienda) está en `/admin/consultas` y se pasa a pedido con un botón.
 - Historial de la planilla: descartado a pedido del cliente. La importación se quitó y, al arrancar, la API borra los pedidos que hayan venido del Excel (`source = 'excel'`).
 
+## Caja
+
+`/admin/caja` muestra la plata que entró, día por día: las señas y los cobros que se anotan en cada pedido, separados por medio de pago (efectivo, transferencia, Mercado Pago, tarjeta), con el total de hoy, de la semana y del mes. Al abrir un día se ve cobro por cobro, con el pedido y lo que resta cobrar. Cada cobro dice qué fue: seña, pago a cuenta, saldo o pago total.
+
+- «Descargar Excel» baja las mismas fechas en una planilla con dos hojas: el total de cada día y el detalle de los cobros.
+- No hay nada que cargar aparte: sale de los cobros de los pedidos. Los días se cuentan con la hora del taller.
+- API: `GET /api/admin/cash?from=AAAA-MM-DD&to=AAAA-MM-DD` y `GET /api/admin/cash.xlsx` (sin fechas: lo que va del mes).
+
 ## Usuario del panel
 
 El email inicial es `admin@martinografica.com.ar`. La contraseña aleatoria se genera durante `npm run setup` y queda guardada en `apps/api/.env` como `ADMIN_PASSWORD`. Cambiala al entrar (Panel → Datos y ajustes → Tu contraseña). Desde **Usuarios** se crean editores: cargan contenido y atienden pedidos, pero no cambian datos del negocio ni usuarios.
