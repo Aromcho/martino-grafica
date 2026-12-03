@@ -52,6 +52,16 @@ Después:
 - No hay nada que cargar aparte: sale de los cobros de los pedidos. Los días se cuentan con la hora del taller.
 - API: `GET /api/admin/cash?from=AAAA-MM-DD&to=AAAA-MM-DD` y `GET /api/admin/cash.xlsx` (sin fechas: lo que va del mes).
 
+## WhatsApp (base, apagado por defecto)
+
+Primer paso para que los pedidos entren solos desde el WhatsApp del taller. Por ahora sólo recibe y guarda los mensajes; todavía no arma pedidos.
+
+- `POST /api/webhooks/whatsapp` recibe los avisos con el formato de la Cloud API de Meta: lo que escribe el cliente (`messages`) y lo que el taller responde desde la app del celular (`smb_message_echoes`). Sólo entra lo que viene firmado con `WA_APP_SECRET`. Sin esa variable en el `.env`, la ruta no existe.
+- Aunque estén las credenciales, no se guarda nada hasta encenderlo: `PUT /api/admin/whatsapp/settings` con `{ "enabled": true }`. Ahí mismo se cargan los contactos que no se leen (`excludedNumbers`), los números del equipo (`staffNumbers`) y los días que se conservan los mensajes (`retentionDays`, 30 por defecto).
+- Se guardan textos, audios, fotos, videos y archivos por charla (`wa_conversations`, `wa_messages`). Reacciones, stickers y ubicaciones se descartan. Los mensajes vencidos se borran solos.
+- `GET /api/admin/whatsapp/status` dice si está conectado y cuándo entró el último mensaje.
+- Para sumar otro proveedor: una clase que cumpla `WhatsappProvider` (`apps/api/src/whatsapp/providers`).
+
 ## Usuario del panel
 
 El email inicial es `admin@martinografica.com.ar`. La contraseña aleatoria se genera durante `npm run setup` y queda guardada en `apps/api/.env` como `ADMIN_PASSWORD`. Cambiala al entrar (Panel → Datos y ajustes → Tu contraseña). Desde **Usuarios** se crean editores: cargan contenido y atienden pedidos, pero no cambian datos del negocio ni usuarios.

@@ -36,6 +36,8 @@ export const quoteKindEnum = pgEnum('quote_kind', ['QUOTE', 'CONTACT', 'ORDER'])
 export const deliveryEnum = pgEnum('delivery_method', ['PICKUP', 'INSTALL', 'SHIPPING']);
 export const quoteModeEnum = pgEnum('quote_mode', ['AREA', 'UNITS', 'CUSTOM']);
 export const bannerPlacementEnum = pgEnum('banner_placement', ['HOME_HERO', 'HOME_STRIP', 'SERVICES']);
+/** Mensaje de WhatsApp: IN lo escribió el cliente, OUT lo mandó el taller */
+export const waDirectionEnum = pgEnum('wa_direction', ['IN', 'OUT']);
 /** Camino de un pedido del taller, desde que se toma en el mostrador hasta que se entrega */
 export const workOrderStatusEnum = pgEnum('work_order_status', ['TO_CONFIRM', 'PENDING', 'IN_PROGRESS', 'READY', 'DELIVERED', 'CANCELLED']);
 
@@ -48,6 +50,7 @@ export type DeliveryMethod = (typeof deliveryEnum.enumValues)[number];
 export type QuoteMode = (typeof quoteModeEnum.enumValues)[number];
 export type BannerPlacement = (typeof bannerPlacementEnum.enumValues)[number];
 export type WorkOrderStatus = (typeof workOrderStatusEnum.enumValues)[number];
+export type WaDirection = (typeof waDirectionEnum.enumValues)[number];
 
 // ---------------------------------------------------------------- helpers
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -522,6 +525,57 @@ export const workOrderEvents = pgTable(
   (t) => [index('work_order_events_order_idx').on(t.orderId, t.createdAt)],
 );
 
+// ---------------------------------------------------------------- WhatsApp (charlas del taller, para armar pedidos)
+/**
+ * Un chat individual del WhatsApp del taller. Los grupos no llegan y los contactos excluidos no se guardan.
+ * Sólo se usa para detectar pedidos: los mensajes se borran solos pasados los días de retención.
+ */
+export const waConversations = pgTable(
+  'wa_conversations',
+  {
+    id: id(),
+    /** Número de la otra persona, sólo dígitos con código de país (5491150633206) */
+    phone: text('phone').notNull().unique(),
+    /** Nombre de su perfil de WhatsApp */
+    contactName: text('contact_name'),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
+    /** Cuándo le toca el próximo análisis (null = nada pendiente) */
+    analyzeAfter: timestamp('analyze_after', { withTimezone: true }),
+    lastAnalyzedAt: timestamp('last_analyzed_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('wa_conversations_analyze_idx').on(t.analyzeAfter), index('wa_conversations_last_idx').on(t.lastMessageAt)],
+);
+
+export const waMessages = pgTable(
+  'wa_messages',
+  {
+    id: id(),
+    /** Id del mensaje en WhatsApp: evita guardar dos veces el mismo si el aviso se repite */
+    wamid: text('wamid').notNull().unique(),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => waConversations.id, { onDelete: 'cascade' }),
+    direction: waDirectionEnum('direction').notNull(),
+    /** true si el taller lo mandó desde la app del celular (llega como "eco") */
+    fromApp: boolean('from_app').notNull().default(false),
+    /** text | audio | image | video | document */
+    type: text('type').notNull(),
+    /** Texto del mensaje, o el epígrafe de una foto o archivo */
+    text: text('text'),
+    /** Transcripción de un audio */
+    transcript: text('transcript'),
+    mediaId: text('media_id'),
+    mediaMime: text('media_mime'),
+    /** Mensaje al que responde (si citó uno) */
+    contextWamid: text('context_wamid'),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('wa_messages_conversation_idx').on(t.conversationId, t.sentAt), index('wa_messages_sent_idx').on(t.sentAt)],
+);
+
 /** Registro de actividad del panel (para el dashboard) */
 export const activity = pgTable(
   'activity',
@@ -635,4 +689,11 @@ export const workOrderEventsRelations = relations(workOrderEvents, ({ one }) => 
 
 export const activityRelations = relations(activity, ({ one }) => ({
   user: one(users, { fields: [activity.userId], references: [users.id] }),
+}));
+
+export const waConversationsRelations = relations(waConversations, ({ many }) => ({
+  messages: many(waMessages),
+}));
+export const waMessagesRelations = relations(waMessages, ({ one }) => ({
+  conversation: one(waConversations, { fields: [waMessages.conversationId], references: [waConversations.id] }),
 }));

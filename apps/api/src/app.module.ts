@@ -19,6 +19,7 @@ import { SearchModule } from './search/search.module';
 import { StatsModule } from './stats/stats.module';
 import { StoreModule } from './store/store.module';
 import { UsersModule } from './users/users.module';
+import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { WorksModule } from './works/works.module';
 
 @Module({
@@ -40,6 +41,7 @@ import { WorksModule } from './works/works.module';
     SearchModule,
     StatsModule,
     StoreModule,
+    WhatsappModule,
   ],
   controllers: [HealthController],
   providers: [

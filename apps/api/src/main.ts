@@ -14,7 +14,8 @@ import { runMigrations } from './db/migrate';
 async function bootstrap() {
   // Migraciones pendientes antes de levantar (idempotente): un deploy que sólo reinicia también actualiza la base
   if (process.env.MIGRATE_ON_BOOT !== 'false') await runMigrations(process.env.DATABASE_URL, (m) => Logger.log(m, 'Migraciones'));
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // rawBody: el cuerpo tal cual llegó, para comprobar la firma de los avisos de WhatsApp
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
 
   app.set('trust proxy', 1);
