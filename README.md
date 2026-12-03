@@ -62,7 +62,9 @@ Después:
 - Rutas (panel): `GET/POST /api/admin/whatsapp/drafts`, `POST /api/admin/whatsapp/drafts/:id/approve | discard | restore`.
 - Ajustes en el panel: Datos y ajustes → Pedidos por WhatsApp (contactos que no se leen, números del equipo, frase para confirmar, hora del resumen).
 
-**Entrada para n8n u otro sistema.** `POST /api/intake/whatsapp` con `Authorization: Bearer <INTAKE_TOKEN>` recibe un mensaje ya en texto (`text`, y opcionales `phone`, `contactName`, `audio`, `externalId`, `always`) y arma la sugerencia. Sin `INTAKE_TOKEN` en el `.env` la ruta no existe. En `deploy/n8n/` hay un flujo de n8n listo para importar que pasa los audios a texto con Groq y los manda a esa entrada.
+**Entrada para n8n u otro sistema.** `POST /api/intake/whatsapp` con `Authorization: Bearer <INTAKE_TOKEN>` recibe un mensaje en texto (`text`) o un audio (campo `audio`, multipart; hasta 25 MB), y opcionales `phone`, `contactName`, `externalId`, `always`. Sin `INTAKE_TOKEN` en el `.env` la ruta no existe. En `deploy/n8n/` hay un flujo de n8n listo para importar.
+
+**Audios.** Se pasan a texto en el mismo servidor con Whisper (`services/transcriptor`, faster-whisper, modelo «small»), que sólo escucha en 127.0.0.1. Se instala con `bash services/transcriptor/instalar.sh`: crea su entorno de Python, baja el modelo (unos 500 MB), lo deja corriendo en PM2 como `martino-transcriptor` y carga `TRANSCRIPTOR_URL` y `TRANSCRIPTOR_TOKEN` en `apps/api/.env`. Transcribe un audio por vez con 2 núcleos. Si se carga `GROQ_API_KEY`, Groq queda de respaldo cuando el transcriptor no responde.
 
 **Lectura automática (base, apagada por defecto).** Recibe y guarda los mensajes del WhatsApp del taller. Falta enchufarla a la bandeja: se hace cuando el número quede conectado.
 

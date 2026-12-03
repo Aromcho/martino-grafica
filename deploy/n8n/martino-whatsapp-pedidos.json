@@ -2,22 +2,22 @@
   "name": "Martino · WhatsApp → pedido sugerido",
   "nodes": [
     {
-      "id": "4429dd4d-9a5c-54af-9f88-13d4a3d33c32",
+      "id": "1b7746b4-5d15-5610-8f93-28f380ebc855",
       "name": "Cómo se usa",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -420,
-        -420
+        -440
       ],
       "parameters": {
-        "width": 560,
-        "height": 300,
-        "content": "## Martino · mensajes y audios de WhatsApp → pedido sugerido\n\nRecibe un mensaje del cliente (texto o audio). Si es un audio, lo pasa a texto con Groq (Whisper). Después lo manda al panel de Martino, que arma la sugerencia en **Pedidos → Sugerencias de WhatsApp**.\n\n**Se llama así** (POST, con la clave en el encabezado `x-martino-clave`):\n- `audio`: el archivo (ogg, mp3, m4a, wav…), o `text`: el mensaje escrito\n- `phone`, `name`: de quién es (opcionales)\n- `id`: id del mensaje, para no cargarlo dos veces (opcional)\n- `always`: `true` para cargarlo aunque no parezca un pedido\n\nAntes de activarlo: crear las 3 credenciales «Header Auth» que piden los nodos."
+        "width": 600,
+        "height": 320,
+        "content": "## Martino · mensajes y audios de WhatsApp → pedido sugerido\n\nRecibe un mensaje del cliente (texto o audio) y lo manda al panel de Martino. Si es un audio, **el servidor de Martino lo pasa a texto con su propio Whisper** (no usa servicios externos). La sugerencia aparece en **Pedidos → Sugerencias de WhatsApp**.\n\n**Se llama así** (POST, con la clave en el encabezado `x-martino-clave`):\n- `audio`: el archivo (ogg, mp3, m4a, wav…), o `text`: el mensaje escrito\n- `phone`, `name`: de quién es (opcionales)\n- `id`: id del mensaje, para no cargarlo dos veces (opcional)\n- `always`: `true` para cargarlo aunque no parezca un pedido\n\nAntes de activarlo: crear las 2 credenciales «Header Auth» que piden los nodos."
       }
     },
     {
-      "id": "4a1086b1-f3b1-51c5-a188-ad10f0a91ee8",
+      "id": "0f78acc6-9906-591a-a2c8-96a04c51d026",
       "name": "Llega un mensaje",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -25,7 +25,7 @@
         -420,
         0
       ],
-      "webhookId": "1a3ec19a-02e8-54dd-90d6-638e29429d28",
+      "webhookId": "0198b63c-6f7f-5a87-b4d9-ee2345cf6653",
       "parameters": {
         "httpMethod": "POST",
         "path": "martino-whatsapp",
@@ -41,12 +41,12 @@
       }
     },
     {
-      "id": "4f8d4286-8a32-5f7e-a65b-e435f9e638b9",
+      "id": "2c010d48-74fa-52a1-aa3b-9ef0258b13ef",
       "name": "¿Es un audio?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        -180,
+        -160,
         0
       ],
       "parameters": {
@@ -59,7 +59,7 @@
           },
           "conditions": [
             {
-              "id": "dd191c68-f50a-5c1f-8718-dba1175d9e04",
+              "id": "a2b1c186-e351-5c9e-ba42-e0079b6c7f68",
               "leftValue": "={{ $binary.audio !== undefined }}",
               "rightValue": "",
               "operator": {
@@ -75,151 +75,12 @@
       }
     },
     {
-      "id": "587b630f-407b-57e0-b2d6-8965a81427d4",
-      "name": "Pasar el audio a texto (Groq)",
+      "id": "9bf0d78f-8dd7-5a17-bb3c-05ca9f645d40",
+      "name": "Mandar el audio a Martino",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        60,
-        -120
-      ],
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "contentType": "multipart-form-data",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "parameterType": "formBinaryData",
-              "name": "file",
-              "inputDataFieldName": "audio"
-            },
-            {
-              "name": "model",
-              "value": "whisper-large-v3-turbo"
-            },
-            {
-              "name": "language",
-              "value": "es"
-            },
-            {
-              "name": "response_format",
-              "value": "json"
-            },
-            {
-              "name": "prompt",
-              "value": "Mensaje de un cliente a un taller de cartelería en Argentina: calcos, ploteo, vinilo, lona, cartel, remeras, tarjetas, cubre patente, seña, transferencia."
-            }
-          ]
-        },
-        "options": {
-          "timeout": 90000
-        }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "CREAR-2",
-          "name": "Groq · clave de la API"
-        }
-      }
-    },
-    {
-      "id": "7ec6357a-e163-5355-956f-b1110736adde",
-      "name": "Armar el mensaje",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        300,
-        0
-      ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "d8fbaa38-7849-56da-8a61-381f8b492e97",
-              "name": "text",
-              "type": "string",
-              "value": "={{ ($json.text ?? $('Llega un mensaje').item.json.body.text ?? '').toString().trim() }}"
-            },
-            {
-              "id": "6b153bcf-3abf-5614-92c2-1906239e666a",
-              "name": "phone",
-              "type": "string",
-              "value": "={{ $('Llega un mensaje').item.json.body.phone ?? '' }}"
-            },
-            {
-              "id": "5fa13c04-d8db-57dc-8bb7-30abae8ffe3b",
-              "name": "contactName",
-              "type": "string",
-              "value": "={{ $('Llega un mensaje').item.json.body.name ?? '' }}"
-            },
-            {
-              "id": "19c36063-124f-5ce8-b577-dc27f163f9d4",
-              "name": "externalId",
-              "type": "string",
-              "value": "={{ $('Llega un mensaje').item.json.body.id ?? '' }}"
-            },
-            {
-              "id": "ae22007c-0dab-5122-94cf-2509eb6cb27e",
-              "name": "audio",
-              "type": "boolean",
-              "value": "={{ $('Llega un mensaje').item.binary?.audio !== undefined }}"
-            },
-            {
-              "id": "6376406b-aad9-54ab-9626-757e72ea2cf7",
-              "name": "always",
-              "type": "boolean",
-              "value": "={{ String($('Llega un mensaje').item.json.body.always) === 'true' }}"
-            }
-          ]
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "fd460224-6797-575f-89e8-14d8dfc07b5f",
-      "name": "¿Quedó texto?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        540,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "c66fbeb9-8bd5-5417-bb84-534113a70152",
-              "leftValue": "={{ $json.text.length >= 2 }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "f752c645-f84b-561f-a477-17bbc193e729",
-      "name": "Mandar al panel de Martino",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        780,
+        100,
         -120
       ],
       "parameters": {
@@ -228,48 +89,101 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $json.text, phone: $json.phone || undefined, contactName: $json.contactName || undefined, externalId: $json.externalId || undefined, audio: $json.audio, always: $json.always }) }}",
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "audio",
+              "inputDataFieldName": "audio"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Llega un mensaje').item.json.body.text ?? '' }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $('Llega un mensaje').item.json.body.phone ?? '' }}"
+            },
+            {
+              "name": "contactName",
+              "value": "={{ $('Llega un mensaje').item.json.body.name ?? '' }}"
+            },
+            {
+              "name": "externalId",
+              "value": "={{ $('Llega un mensaje').item.json.body.id ?? '' }}"
+            },
+            {
+              "name": "always",
+              "value": "={{ String($('Llega un mensaje').item.json.body.always) === 'true' ? 'true' : 'false' }}"
+            }
+          ]
+        },
         "options": {
-          "timeout": 60000
+          "timeout": 240000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
         }
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "CREAR-3",
+          "id": "CREAR-2",
           "name": "Martino · clave de entrada"
         }
       }
     },
     {
-      "id": "bf867de2-866a-5ce2-b020-18d3798b8e93",
-      "name": "Responder",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "id": "ee424eae-d73a-585b-9abe-16748705ba67",
+      "name": "Mandar el texto a Martino",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
-        1020,
-        -120
-      ],
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ $json }}",
-        "options": {}
-      }
-    },
-    {
-      "id": "e25cc16f-4c5d-5f05-b0e4-aff5e48df303",
-      "name": "Responder: sin texto",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        780,
+        100,
         120
       ],
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { ok: false, motivo: 'El mensaje llegó vacío o el audio no tenía voz' } }}",
+        "method": "POST",
+        "url": "https://martinografica.com/api/intake/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: ($('Llega un mensaje').item.json.body.text ?? '').toString(), phone: $('Llega un mensaje').item.json.body.phone || undefined, contactName: $('Llega un mensaje').item.json.body.name || undefined, externalId: $('Llega un mensaje').item.json.body.id || undefined, always: String($('Llega un mensaje').item.json.body.always) === 'true' }) }}",
         "options": {
-          "responseCode": 422
+          "timeout": 240000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CREAR-2",
+          "name": "Martino · clave de entrada"
+        }
+      }
+    },
+    {
+      "id": "56a1dbb9-a223-590f-833c-73251e170b02",
+      "name": "Responder lo que dijo Martino",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
         }
       }
     }
@@ -290,65 +204,36 @@
       "main": [
         [
           {
-            "node": "Pasar el audio a texto (Groq)",
+            "node": "Mandar el audio a Martino",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Armar el mensaje",
+            "node": "Mandar el texto a Martino",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pasar el audio a texto (Groq)": {
+    "Mandar el audio a Martino": {
       "main": [
         [
           {
-            "node": "Armar el mensaje",
+            "node": "Responder lo que dijo Martino",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Armar el mensaje": {
+    "Mandar el texto a Martino": {
       "main": [
         [
           {
-            "node": "¿Quedó texto?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "¿Quedó texto?": {
-      "main": [
-        [
-          {
-            "node": "Mandar al panel de Martino",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Responder: sin texto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Mandar al panel de Martino": {
-      "main": [
-        [
-          {
-            "node": "Responder",
+            "node": "Responder lo que dijo Martino",
             "type": "main",
             "index": 0
           }

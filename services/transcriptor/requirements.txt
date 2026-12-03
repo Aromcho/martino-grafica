@@ -1,0 +1,3 @@
+faster-whisper==1.2.1
+# faster-whisper 1.2.1 abre el audio con PyAV usando un parámetro que PyAV 19 ya no acepta
+av==18.0.0

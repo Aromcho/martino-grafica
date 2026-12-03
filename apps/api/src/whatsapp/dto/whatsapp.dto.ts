@@ -48,21 +48,27 @@ export class DiscardDraftDto {
 }
 
 /** Un mensaje que manda otro sistema (un flujo de n8n, el lector de chats) para que se arme la sugerencia */
+/** Un campo vacío (n8n y los formularios mandan "") cuenta como que no vino */
+const optionalText = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || undefined : value);
+/** En un envío multipart los sí/no llegan como texto */
+const bool = ({ value }: { value: unknown }) => (value === 'true' || value === '1' ? true : value === 'false' || value === '0' || value === '' ? false : value);
+
 export class IntakeMessageDto {
+  /** El mensaje escrito. Si viene un audio (campo `audio`), puede faltar: se usa lo que dice el audio. */
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
   @IsString()
-  @MinLength(2, { message: 'Falta el texto del mensaje' })
   @MaxLength(6000)
-  text: string;
+  text?: string;
 
   /** Teléfono del cliente, como venga */
-  @IsOptional() @IsString() @MaxLength(40) phone?: string;
+  @Transform(optionalText) @IsOptional() @IsString() @MaxLength(40) phone?: string;
   /** Nombre del contacto en WhatsApp */
-  @IsOptional() @IsString() @MaxLength(80) contactName?: string;
-  /** El texto salió de un audio (se avisa en el panel: puede tener errores) */
-  @IsOptional() @IsBoolean() audio?: boolean;
+  @Transform(optionalText) @IsOptional() @IsString() @MaxLength(80) contactName?: string;
+  /** El texto salió de un audio que ya pasó a texto otro sistema (se avisa en el panel: puede tener errores) */
+  @Transform(bool) @IsOptional() @IsBoolean() audio?: boolean;
   /** Id del mensaje en origen: si llega repetido no se vuelve a cargar */
-  @IsOptional() @IsString() @MaxLength(160) externalId?: string;
+  @Transform(optionalText) @IsOptional() @IsString() @MaxLength(160) externalId?: string;
   /** true: cargar la sugerencia aunque la IA no vea un pedido (o no haya IA). Sin esto, sólo entra lo que parece un pedido. */
-  @IsOptional() @IsBoolean() always?: boolean;
+  @Transform(bool) @IsOptional() @IsBoolean() always?: boolean;
 }

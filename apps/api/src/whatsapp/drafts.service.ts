@@ -82,18 +82,25 @@ export class DraftsService implements OnApplicationBootstrap, OnApplicationShutd
     return { draft: this.present(row), ai: !!read, isOrder: read?.isOrder ?? true };
   }
 
-  /**
-   * Mensaje que manda otro sistema (un flujo de n8n, el lector de chats). Entra a la misma bandeja:
-   * no se guarda nada de los contactos excluidos, un mensaje repetido no se carga dos veces y,
-   * salvo que se pida con `always`, sólo se arma la sugerencia si la IA ve un pedido.
-   */
-  async fromIntake(dto: IntakeMessageDto) {
+  /** Si el mensaje no se tiene que cargar (contacto excluido o ya cargado), el motivo. Se consulta antes de pasar un audio a texto. */
+  async skipReason(dto: Pick<IntakeMessageDto, 'phone' | 'externalId'>) {
     const phone = dto.phone ? waPhone(dto.phone) : '';
     if (phone && (await this.whatsapp.settings()).excludedNumbers.includes(phone)) return { ok: true, created: false, skipped: 'contacto_excluido' as const };
     if (dto.externalId) {
       const [dup] = await this.db.select({ id: waOrderDrafts.id }).from(waOrderDrafts).where(eq(waOrderDrafts.externalId, dto.externalId));
       if (dup) return { ok: true, created: false, skipped: 'repetido' as const, id: dup.id };
     }
+    return null;
+  }
+
+  /**
+   * Mensaje que manda otro sistema (un flujo de n8n, el lector de chats). Entra a la misma bandeja:
+   * no se guarda nada de los contactos excluidos, un mensaje repetido no se carga dos veces y,
+   * salvo que se pida con `always`, sólo se arma la sugerencia si la IA ve un pedido.
+   */
+  async fromIntake(dto: IntakeMessageDto & { text: string }) {
+    const skip = await this.skipReason(dto);
+    if (skip) return skip;
     const read = await this.analyzer.analyze(dto.text, nowInStoreTz().ymd);
     if (!dto.always && !read) return { ok: true, created: false, skipped: 'sin_ia' as const };
     if (!dto.always && !read!.isOrder) return { ok: true, created: false, skipped: 'no_es_pedido' as const };
@@ -106,7 +113,7 @@ export class DraftsService implements OnApplicationBootstrap, OnApplicationShutd
         customerName: f.customerName || dto.contactName?.trim().slice(0, 80) || '',
         phone: f.phone ?? (dto.phone?.trim() && /^[\d\s()+-]{6,24}$/.test(dto.phone.trim()) ? dto.phone.trim() : null),
         excerpt: dto.text.slice(0, 4000),
-        externalId: dto.externalId ?? null,
+        externalId: dto.externalId?.trim() || null,
         model: read ? this.analyzer.model : null,
       })
       .onConflictDoNothing({ target: waOrderDrafts.externalId })
