@@ -473,7 +473,7 @@ export const workOrders = pgTable(
     paid: integer('paid').notNull().default(0),
     /** Notas internas: no las ve el cliente */
     notes: text('notes'),
-    /** mostrador | web | excel */
+    /** mostrador | web | whatsapp | excel */
     source: text('source').notNull().default('mostrador'),
     /** Consulta o compra de la web que originó el pedido */
     quoteId: uuid('quote_id').references(() => quotes.id, { onDelete: 'set null' }),

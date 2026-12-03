@@ -32,6 +32,9 @@ type Order = typeof workOrders.$inferSelect;
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type OrderView = 'active' | 'unpaid' | 'delivered' | 'all';
 
+/** Primer renglón del historial, según por dónde llegó el pedido */
+const CREATED_NOTE: Record<string, string> = { web: 'Pedido creado desde una consulta de la web', whatsapp: 'Pedido tomado por WhatsApp' };
+
 const money = (n: number) => `$${n.toLocaleString('es-AR')}`;
 const pad = (n: number) => `#${String(n).padStart(4, '0')}`;
 const dayLabel = (ymd: string) => {
@@ -293,7 +296,7 @@ export class OrdersService implements OnApplicationBootstrap {
         })
         .returning({ id: workOrders.id });
       const events: (typeof workOrderEvents.$inferInsert)[] = [
-        { orderId: row.id, type: 'created', toStatus: status, userId, note: extra.source === 'web' ? 'Pedido creado desde una consulta de la web' : 'Pedido tomado en el mostrador' },
+        { orderId: row.id, type: 'created', toStatus: status, userId, note: CREATED_NOTE[extra.source ?? ''] ?? 'Pedido tomado en el mostrador' },
       ];
       if (deposit > 0) {
         const method = dto.depositMethod ?? 'EFECTIVO';

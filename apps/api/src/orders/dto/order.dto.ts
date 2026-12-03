@@ -39,6 +39,8 @@ export class CreateOrderDto {
   @Transform(textOrNull) @IsOptional() @IsString() @MaxLength(4000) notes?: string | null;
   /** Sólo "A confirmar" o "Por hacer" al cargarlo */
   @IsOptional() @IsIn(['TO_CONFIRM', 'PENDING']) status?: 'TO_CONFIRM' | 'PENDING';
+  /** Por dónde llegó el pedido. Sin dato: el mostrador */
+  @IsOptional() @IsIn(['mostrador', 'whatsapp']) source?: 'mostrador' | 'whatsapp';
 }
 
 export class UpdateOrderDto {

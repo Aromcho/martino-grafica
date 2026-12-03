@@ -1,6 +1,25 @@
-import type { CellObject, Row, Sheet } from 'write-excel-file/node';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PAYMENT_METHODS, PaymentMethod } from './dto/order.dto';
 import { CASH_CONCEPT_LABEL, type CashReport } from './cash.service';
+
+/** Lo que usamos de `write-excel-file`, declarado acá para que compilar no dependa de tener el paquete instalado */
+type CellObject = Record<string, unknown>;
+type Row = (CellObject | string | number | null)[];
+type Sheet = { data: Row[]; sheet: string; orientation?: 'landscape' | 'portrait'; stickyRowsCount?: number; columns?: { width: number }[] };
+type Writer = (sheets: Sheet[], options?: Record<string, unknown>) => { toBuffer(): Promise<Buffer> };
+
+const XLSX_LIB = 'write-excel-file/node';
+
+/** Carga perezosa: el generador sólo ocupa memoria cuando alguien descarga. Si falta el paquete, la caja sigue andando y sólo falla la descarga. */
+async function loadWriter(): Promise<Writer> {
+  try {
+    return ((await import(XLSX_LIB)) as { default: Writer }).default;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw err;
+    new Logger('Caja').error('Falta el paquete write-excel-file: correr `npm ci` en el servidor');
+    throw new ServiceUnavailableException('El Excel todavía no está disponible. La caja se puede ver igual en pantalla.');
+  }
+}
 
 const METHOD_TITLE: Record<PaymentMethod, string> = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', MERCADO_PAGO: 'Mercado Pago', TARJETA: 'Tarjeta', OTRO: 'Otro' };
 const STATUS_TITLE: Record<string, string> = { TO_CONFIRM: 'A confirmar', PENDING: 'Por hacer', IN_PROGRESS: 'En producción', READY: 'Listo', DELIVERED: 'Entregado', CANCELLED: 'Cancelado' };
@@ -26,8 +45,7 @@ const totalStyle: Partial<CellObject> = { fontWeight: 'bold', backgroundColor: L
 
 /** Arma el Excel de la caja. Los totales van como números (no fórmulas) para que también se vean en la vista previa del celular. */
 export async function buildCashXlsx(report: CashReport, businessName: string): Promise<Buffer> {
-  // Carga perezosa: el generador sólo ocupa memoria cuando alguien descarga
-  const { default: writeExcelFile } = await import('write-excel-file/node');
+  const writeExcelFile = await loadWriter();
   const range = report.from === report.to ? `Día ${dmy(report.from)}` : `Del ${dmy(report.from)} al ${dmy(report.to)}`;
   const days = [...report.days].reverse(); // en la planilla, del más viejo al más nuevo
   const cols = PAYMENT_METHODS.length + 3;
@@ -63,7 +81,7 @@ export async function buildCashXlsx(report: CashReport, businessName: string): P
     ),
   ];
 
-  const sheets: Sheet<Buffer>[] = [
+  const sheets: Sheet[] = [
     { data: byDay, sheet: 'Por día', orientation: 'landscape', stickyRowsCount: 4, columns: [{ width: 14 }, ...PAYMENT_METHODS.map(() => ({ width: 16 })), { width: 16 }, { width: 9 }] },
     { data: detail, sheet: 'Cobro por cobro', orientation: 'landscape', stickyRowsCount: 1, columns: [14, 8, 10, 26, 30, 15, 16, 14, 16, 14, 18, 30, 20].map((width) => ({ width })) },
   ];

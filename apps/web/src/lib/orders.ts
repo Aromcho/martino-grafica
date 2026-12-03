@@ -101,10 +101,11 @@ export function paymentText(o: Pick<WorkOrder, 'payment' | 'total' | 'paid' | 'b
   }
 }
 
-/** Fecha en que se tomó: los importados sólo saben el mes */
+/** Fecha en que se tomó: los importados sólo saben el mes; los de WhatsApp lo dicen */
 export function orderedText(o: Pick<WorkOrder, 'orderedAt' | 'source'>): string {
   if (o.source === 'excel') return `Excel · ${formatDate(o.orderedAt, { month: 'long', year: 'numeric' })}`;
-  return formatDate(o.orderedAt, { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = formatDate(o.orderedAt, { day: 'numeric', month: 'short', year: 'numeric' });
+  return o.source === 'whatsapp' ? `${day} · por WhatsApp` : day;
 }
 
 export const monthLabel = (ym: string) => {

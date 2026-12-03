@@ -353,7 +353,7 @@ export interface WorkOrder {
   balance: number;
   payment: PaymentState;
   notes: string | null;
-  source: 'mostrador' | 'web' | 'excel' | string;
+  source: 'mostrador' | 'web' | 'whatsapp' | 'excel' | string;
   quoteId: string | null;
   orderedAt: string;
   deliveredAt: string | null;
