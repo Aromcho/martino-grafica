@@ -253,7 +253,7 @@ export function OrderDrawer({ open, onClose, order, draft }: { open: boolean; on
         {draft?.excerpt && (
           <div className="rounded-lg bg-[#e9f9ef] p-3.5 ring-1 ring-[#145c33]/15">
             <p className="flex items-center gap-2 text-sm font-extrabold text-ink">
-              <MessageCircle className="size-4 text-[#145c33]" aria-hidden="true" /> Lo que dice el chat
+              <MessageCircle className="size-4 text-[#145c33]" aria-hidden="true" /> {draft.origin === 'audio' ? 'Lo que dice el audio (pasado a texto)' : 'Lo que dice el chat'}
             </p>
             <p className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-line text-sm leading-snug text-ink/80">{draft.excerpt}</p>
             <p className="mt-2 text-xs text-ink/60">{draft.ai ? 'Los datos de abajo salieron de este mensaje. Corregí lo que haga falta.' : 'Completá los datos de abajo con lo que dice el mensaje.'}</p>

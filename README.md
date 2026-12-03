@@ -62,6 +62,8 @@ Después:
 - Rutas (panel): `GET/POST /api/admin/whatsapp/drafts`, `POST /api/admin/whatsapp/drafts/:id/approve | discard | restore`.
 - Ajustes en el panel: Datos y ajustes → Pedidos por WhatsApp (contactos que no se leen, números del equipo, frase para confirmar, hora del resumen).
 
+**Entrada para n8n u otro sistema.** `POST /api/intake/whatsapp` con `Authorization: Bearer <INTAKE_TOKEN>` recibe un mensaje ya en texto (`text`, y opcionales `phone`, `contactName`, `audio`, `externalId`, `always`) y arma la sugerencia. Sin `INTAKE_TOKEN` en el `.env` la ruta no existe. En `deploy/n8n/` hay un flujo de n8n listo para importar que pasa los audios a texto con Groq y los manda a esa entrada.
+
 **Lectura automática (base, apagada por defecto).** Recibe y guarda los mensajes del WhatsApp del taller. Falta enchufarla a la bandeja: se hace cuando el número quede conectado.
 
 - `POST /api/webhooks/whatsapp` recibe los avisos con el formato de la Cloud API de Meta: lo que escribe el cliente (`messages`) y lo que el taller responde desde la app del celular (`smb_message_echoes`). Sólo entra lo que viene firmado con `WA_APP_SECRET`. Sin esa variable en el `.env`, la ruta no existe.

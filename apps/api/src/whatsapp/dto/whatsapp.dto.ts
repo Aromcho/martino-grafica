@@ -46,3 +46,23 @@ export class DiscardDraftDto {
   @MaxLength(200)
   reason?: string | null;
 }
+
+/** Un mensaje que manda otro sistema (un flujo de n8n, el lector de chats) para que se arme la sugerencia */
+export class IntakeMessageDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(2, { message: 'Falta el texto del mensaje' })
+  @MaxLength(6000)
+  text: string;
+
+  /** Teléfono del cliente, como venga */
+  @IsOptional() @IsString() @MaxLength(40) phone?: string;
+  /** Nombre del contacto en WhatsApp */
+  @IsOptional() @IsString() @MaxLength(80) contactName?: string;
+  /** El texto salió de un audio (se avisa en el panel: puede tener errores) */
+  @IsOptional() @IsBoolean() audio?: boolean;
+  /** Id del mensaje en origen: si llega repetido no se vuelve a cargar */
+  @IsOptional() @IsString() @MaxLength(160) externalId?: string;
+  /** true: cargar la sugerencia aunque la IA no vea un pedido (o no haya IA). Sin esto, sólo entra lo que parece un pedido. */
+  @IsOptional() @IsBoolean() always?: boolean;
+}

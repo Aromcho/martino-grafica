@@ -539,8 +539,8 @@ export interface StoreSummary {
 /** Sugerencia de pedido que salió de un chat de WhatsApp y espera que alguien la apruebe */
 export interface OrderDraft {
   id: string;
-  /** pegado: alguien pegó el mensaje · chat: lo detectó la lectura automática */
-  origin: 'pegado' | 'chat' | string;
+  /** pegado: alguien pegó el mensaje · chat: llegó de la lectura de chats · audio: un audio pasado a texto */
+  origin: 'pegado' | 'chat' | 'audio' | string;
   /** El cliente ya dio el OK en la charla */
   confirmed: boolean;
   customerName: string;

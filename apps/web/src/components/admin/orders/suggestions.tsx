@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, ClipboardPaste, MessageCircle, PencilLine, Sparkles, X } from 'lucide-react';
+import { Check, ClipboardPaste, MessageCircle, Mic, PencilLine, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Badge, Btn, EditorDrawer, Textarea } from '@/components/admin/ui';
@@ -23,6 +23,11 @@ function DraftCard({ d, onReview, onApprove, onDiscard, busy }: { d: OrderDraft;
     <li className="flex w-[19.5rem] max-w-[86vw] shrink-0 flex-col rounded-md bg-white p-3.5 text-ink ring-1 ring-black/10">
       <div className="flex items-center gap-1.5">
         {d.confirmed ? <Badge tone="ok">El cliente confirmó</Badge> : d.ai ? <Badge tone="warn">Sin confirmar</Badge> : <Badge tone="neutral">Para completar</Badge>}
+        {d.origin === 'audio' && (
+          <Badge tone="neutral" className="px-1.5">
+            <Mic className="size-3.5" aria-hidden="true" /> Audio
+          </Badge>
+        )}
         <span className="ml-auto truncate text-xs text-slate">{timeAgo(d.createdAt)}</span>
         <button type="button" onClick={onDiscard} disabled={busy} className="-mr-1.5 grid size-8 shrink-0 place-items-center rounded-md text-slate hover:bg-black/5 hover:text-ink disabled:opacity-50" aria-label="Descartar la sugerencia" title="Descartar">
           <X className="size-4" />

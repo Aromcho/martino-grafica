@@ -584,7 +584,7 @@ export const waOrderDrafts = pgTable(
   {
     id: id(),
     status: waDraftStatusEnum('status').notNull().default('NEW'),
-    /** pegado: alguien pegó el mensaje en el panel · chat: lo detectó la lectura automática */
+    /** pegado: alguien pegó el mensaje en el panel · chat: llegó de la lectura de chats · audio: llegó como audio pasado a texto */
     origin: text('origin').notNull().default('pegado'),
     conversationId: uuid('conversation_id').references(() => waConversations.id, { onDelete: 'set null' }),
     /** El cliente ya dio el OK en la charla */
@@ -600,6 +600,8 @@ export const waOrderDrafts = pgTable(
     deposit: integer('deposit'),
     /** El mensaje o el fragmento del chat del que salió */
     excerpt: text('excerpt'),
+    /** Id del mensaje en el sistema que lo mandó (n8n, lector de chats): evita cargar dos veces el mismo */
+    externalId: text('external_id').unique(),
     /** Modelo de IA que lo leyó (null = se cargó sin IA y hay que completarlo a mano) */
     model: text('model'),
     /** Pedido que se creó al aprobarla */
