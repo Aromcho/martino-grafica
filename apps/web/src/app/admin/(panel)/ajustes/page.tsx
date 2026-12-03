@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { MessageCircle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Btn, Card, Field, Input, LinesInput, LoadingBlock, PageHeader, SaveBar, Textarea } from '@/components/admin/ui';
@@ -75,7 +77,15 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Datos y ajustes" text={isAdmin ? 'Lo que se muestra en la web: contacto, dirección, zona de trabajo y medios de pago.' : 'Sólo un administrador puede cambiar estos datos.'} />
+      <PageHeader
+        title="Datos y ajustes"
+        text={isAdmin ? 'Lo que se muestra en la web: contacto, dirección, zona de trabajo y medios de pago.' : 'Sólo un administrador puede cambiar estos datos.'}
+        actions={
+          <Link href="/admin/ajustes/whatsapp" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-white px-4 text-[0.95rem] font-bold text-ink ring-1 ring-black/15 transition-shadow hover:ring-black/40">
+            <MessageCircle className="size-5" /> Pedidos por WhatsApp
+          </Link>
+        }
+      />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
           <Card title="El negocio">

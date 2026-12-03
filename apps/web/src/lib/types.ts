@@ -535,3 +535,55 @@ export interface StoreSummary {
   hidden: number;
   import: { last: { ok?: boolean; at?: string; found?: number; created?: number; updated?: number; failed?: number; error?: string | null } | null; products: number; status: StoreImportStatus };
 }
+
+/** Sugerencia de pedido que salió de un chat de WhatsApp y espera que alguien la apruebe */
+export interface OrderDraft {
+  id: string;
+  /** pegado: alguien pegó el mensaje · chat: lo detectó la lectura automática */
+  origin: 'pegado' | 'chat' | string;
+  /** El cliente ya dio el OK en la charla */
+  confirmed: boolean;
+  customerName: string;
+  phone: string | null;
+  title: string;
+  details: string | null;
+  delivery: DeliveryMethod;
+  dueDate: string | null;
+  dueNote: string | null;
+  total: number | null;
+  deposit: number | null;
+  /** El mensaje del que salió */
+  excerpt: string | null;
+  /** La leyó la IA (si no, hay que completarla a mano) */
+  ai: boolean;
+  /** Tiene lo mínimo para aprobarla de un toque */
+  complete: boolean;
+  createdAt: string;
+}
+
+export interface OrderDraftList {
+  items: OrderDraft[];
+  /** Hay una clave de IA cargada en el servidor */
+  ai: boolean;
+}
+
+export interface WhatsappSettings {
+  enabled: boolean;
+  excludedNumbers: string[];
+  staffNumbers: string[];
+  retentionDays: number;
+  confirmPhrase: string;
+  digestTime: string;
+}
+
+export interface WhatsappStatus {
+  provider: string;
+  /** El número del taller ya está conectado */
+  configured: boolean;
+  settings: WhatsappSettings;
+  conversations: number;
+  lastMessageAt: string | null;
+  messagesLast24h: number;
+  pendingAnalysis: number;
+  ai: boolean;
+}

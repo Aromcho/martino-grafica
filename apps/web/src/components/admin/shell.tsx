@@ -29,6 +29,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Drawer } from 'vaul';
 import { LogoMark } from '@/components/brand/plotter-logo';
 import { useAdminQuery, useMe } from '@/lib/admin';
+import { useDrafts } from '@/components/admin/orders/suggestions';
 import { post } from '@/lib/client-api';
 import { cn } from '@/lib/cn';
 import type { AdminStats } from '@/lib/types';
@@ -81,7 +82,7 @@ const TABS: Item[] = [
 
 const isActive = (pathname: string, href: string) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
 
-function NavList({ onNavigate, newQuotes, readyOrders, isAdmin }: { onNavigate?: () => void; newQuotes: number; readyOrders: number; isAdmin: boolean }) {
+function NavList({ onNavigate, newQuotes, readyOrders, drafts, isAdmin }: { onNavigate?: () => void; newQuotes: number; readyOrders: number; drafts: number; isAdmin: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="space-y-6" aria-label="Panel">
@@ -106,6 +107,11 @@ function NavList({ onNavigate, newQuotes, readyOrders, isAdmin }: { onNavigate?:
                       <Icon className="relative size-[1.15rem]" aria-hidden="true" />
                       <span className="relative flex-1">{it.label}</span>
                       {it.badge === 'quotes' && newQuotes > 0 && <span className={cn('tabular relative rounded px-1.5 py-0.5 text-xs font-bold', active ? 'bg-ink text-lime' : 'bg-cut text-white')}>{newQuotes}</span>}
+                      {it.badge === 'orders' && drafts > 0 && (
+                        <span className="tabular relative rounded bg-cut px-1.5 py-0.5 text-xs font-bold text-white" title="Sugerencias de WhatsApp para revisar">
+                          {drafts}
+                        </span>
+                      )}
                       {it.badge === 'orders' && readyOrders > 0 && (
                         <span className={cn('tabular relative rounded px-1.5 py-0.5 text-xs font-bold', active ? 'bg-ink text-lime' : 'bg-lime text-ink')} title="Listos para entregar">
                           {readyOrders}
@@ -131,6 +137,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const stats = useAdminQuery<AdminStats>(['stats'], '/admin/stats', { enabled: !!me.data, refetchInterval: 60_000 });
   const newQuotes = stats.data?.totals.quotesNew ?? 0;
   const readyOrders = stats.data?.orders?.byStatus.READY ?? 0;
+  // Sugerencias de WhatsApp esperando revisión (misma consulta que la franja de Pedidos)
+  const drafts = useDrafts(!!me.data).data?.items.length ?? 0;
   const isAdmin = me.data?.role === 'ADMIN';
 
   useEffect(() => {
@@ -168,7 +176,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <div className="flex-1">
-          <NavList newQuotes={newQuotes} readyOrders={readyOrders} isAdmin={isAdmin} />
+          <NavList newQuotes={newQuotes} readyOrders={readyOrders} drafts={drafts} isAdmin={isAdmin} />
         </div>
         {footer}
       </aside>
@@ -193,7 +201,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </Drawer.Title>
             <Drawer.Description className="sr-only">Secciones del panel</Drawer.Description>
             <div className="flex-1">
-              <NavList onNavigate={() => setMenu(false)} newQuotes={newQuotes} readyOrders={readyOrders} isAdmin={isAdmin} />
+              <NavList onNavigate={() => setMenu(false)} newQuotes={newQuotes} readyOrders={readyOrders} drafts={drafts} isAdmin={isAdmin} />
             </div>
             {footer}
           </Drawer.Content>
@@ -219,6 +227,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <span className="relative">
                     <Icon className="size-5" />
                     {t.badge === 'quotes' && newQuotes > 0 && <span className="tabular absolute -right-3 -top-1.5 min-w-4 rounded bg-cut px-1 text-[0.62rem] leading-4 text-white">{newQuotes}</span>}
+                    {t.badge === 'orders' && drafts > 0 && <span className="tabular absolute -right-3 -top-1.5 min-w-4 rounded bg-cut px-1 text-[0.62rem] leading-4 text-white">{drafts}</span>}
                   </span>
                   {t.label}
                 </Link>

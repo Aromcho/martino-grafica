@@ -38,6 +38,7 @@ export const quoteModeEnum = pgEnum('quote_mode', ['AREA', 'UNITS', 'CUSTOM']);
 export const bannerPlacementEnum = pgEnum('banner_placement', ['HOME_HERO', 'HOME_STRIP', 'SERVICES']);
 /** Mensaje de WhatsApp: IN lo escribió el cliente, OUT lo mandó el taller */
 export const waDirectionEnum = pgEnum('wa_direction', ['IN', 'OUT']);
+export const waDraftStatusEnum = pgEnum('wa_draft_status', ['NEW', 'APPROVED', 'DISCARDED', 'EXPIRED']);
 /** Camino de un pedido del taller, desde que se toma en el mostrador hasta que se entrega */
 export const workOrderStatusEnum = pgEnum('work_order_status', ['TO_CONFIRM', 'PENDING', 'IN_PROGRESS', 'READY', 'DELIVERED', 'CANCELLED']);
 
@@ -51,6 +52,7 @@ export type QuoteMode = (typeof quoteModeEnum.enumValues)[number];
 export type BannerPlacement = (typeof bannerPlacementEnum.enumValues)[number];
 export type WorkOrderStatus = (typeof workOrderStatusEnum.enumValues)[number];
 export type WaDirection = (typeof waDirectionEnum.enumValues)[number];
+export type WaDraftStatus = (typeof waDraftStatusEnum.enumValues)[number];
 
 // ---------------------------------------------------------------- helpers
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -574,6 +576,42 @@ export const waMessages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('wa_messages_conversation_idx').on(t.conversationId, t.sentAt), index('wa_messages_sent_idx').on(t.sentAt)],
+);
+
+/** Sugerencias de pedido: lo que se leyó de un chat y espera que alguien del taller lo apruebe o lo descarte */
+export const waOrderDrafts = pgTable(
+  'wa_order_drafts',
+  {
+    id: id(),
+    status: waDraftStatusEnum('status').notNull().default('NEW'),
+    /** pegado: alguien pegó el mensaje en el panel · chat: lo detectó la lectura automática */
+    origin: text('origin').notNull().default('pegado'),
+    conversationId: uuid('conversation_id').references(() => waConversations.id, { onDelete: 'set null' }),
+    /** El cliente ya dio el OK en la charla */
+    confirmed: boolean('confirmed').notNull().default(false),
+    customerName: text('customer_name').notNull().default(''),
+    phone: text('phone'),
+    title: text('title').notNull().default(''),
+    details: text('details'),
+    delivery: deliveryEnum('delivery').notNull().default('PICKUP'),
+    dueDate: date('due_date', { mode: 'string' }),
+    dueNote: text('due_note'),
+    total: integer('total'),
+    deposit: integer('deposit'),
+    /** El mensaje o el fragmento del chat del que salió */
+    excerpt: text('excerpt'),
+    /** Modelo de IA que lo leyó (null = se cargó sin IA y hay que completarlo a mano) */
+    model: text('model'),
+    /** Pedido que se creó al aprobarla */
+    orderId: uuid('order_id').references(() => workOrders.id, { onDelete: 'set null' }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    discardReason: text('discard_reason'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('wa_order_drafts_status_idx').on(t.status, t.createdAt)],
 );
 
 /** Registro de actividad del panel (para el dashboard) */

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Plus, UserRound } from 'lucide-react';
+import { Check, MessageCircle, Plus, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Btn, control, EditorDrawer, Field, Input, MoneyInput, Switch, Textarea } from '@/components/admin/ui';
 import { useAdminMutation } from '@/lib/admin';
@@ -10,7 +10,7 @@ import { get } from '@/lib/client-api';
 import { cn } from '@/lib/cn';
 import { formatDate, money, plural } from '@/lib/format';
 import { COMMON_JOBS, ORDER_DELIVERY_LABEL, PAYMENT_METHODS, todayYmd } from '@/lib/orders';
-import type { DeliveryMethod, OrderCustomer, PaymentMethod, WorkOrderDetail } from '@/lib/types';
+import type { DeliveryMethod, OrderCustomer, OrderDraft, PaymentMethod, WorkOrderDetail } from '@/lib/types';
 import { useDebounced } from './bits';
 import { TrackShare } from './share';
 
@@ -57,6 +57,19 @@ const fromOrder = (o: WorkOrderDetail): Form => ({
   notes: o.notes ?? '',
 });
 
+/** Sugerencia de WhatsApp: se completa lo que se leyó del chat. La seña no se carga sola: la confirma quien aprueba. */
+const fromDraft = (d: OrderDraft): Form => ({
+  ...EMPTY,
+  customerName: d.customerName,
+  phone: d.phone ?? '',
+  title: d.title,
+  details: d.details ?? '',
+  delivery: d.delivery,
+  dueDate: d.dueDate ?? '',
+  dueNote: d.dueNote ?? '',
+  total: d.total,
+});
+
 function Chip({ active, onClick, children }: { active?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
@@ -96,8 +109,9 @@ function Section({ n, title, children }: { n: number; title: string; children: R
 /**
  * Alta de un pedido en el mostrador (o edición de uno que ya está). Pensado para cargarlo mientras
  * el cliente espera: nombre, qué pidió, para cuándo y cuánto deja. Al guardar muestra el link de seguimiento.
+ * Con `draft` revisa una sugerencia de WhatsApp: al guardar, la sugerencia pasa a ser un pedido.
  */
-export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: () => void; order?: WorkOrderDetail }) {
+export function OrderDrawer({ open, onClose, order, draft }: { open: boolean; onClose: () => void; order?: WorkOrderDetail; draft?: OrderDraft }) {
   const editing = !!order;
   const qc = useQueryClient();
   const [f, setF] = useState<Form>(EMPTY);
@@ -108,10 +122,10 @@ export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: 
 
   useEffect(() => {
     if (!open) return;
-    setF(order ? fromOrder(order) : EMPTY);
+    setF(order ? fromOrder(order) : draft ? fromDraft(draft) : EMPTY);
     setCreated(null);
-    if (!order) setTimeout(() => nameRef.current?.focus(), 350);
-  }, [open, order]);
+    if (!order && !draft?.customerName) setTimeout(() => nameRef.current?.focus(), 350);
+  }, [open, order, draft]);
 
   // Clientes que ya pidieron: completa el nombre y el WhatsApp
   const term = useDebounced(f.customerName.trim(), 250);
@@ -136,9 +150,9 @@ export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: 
   });
   const create = useAdminMutation<void, WorkOrderDetail>({
     method: 'POST',
-    path: '/admin/orders',
+    path: () => (draft ? `/admin/whatsapp/drafts/${draft.id}/approve` : '/admin/orders'),
     body: () => ({ ...body(), deposit: f.deposit ?? 0, depositMethod: f.depositMethod, status: f.toConfirm ? 'TO_CONFIRM' : 'PENDING' }),
-    invalidate: [['orders']],
+    invalidate: [['orders'], ['wa-drafts'], ['stats']],
     success: false,
     onSuccess: (res) => setCreated(res),
   });
@@ -190,15 +204,17 @@ export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: 
             <TrackShare order={created} onSent={() => qc.invalidateQueries({ queryKey: ['order', created.id] })} />
           </div>
           <div className="flex flex-wrap gap-2 border-t border-black/10 pt-5">
-            <Btn
-              onClick={() => {
-                setCreated(null);
-                setF(EMPTY);
-                setTimeout(() => nameRef.current?.focus(), 100);
-              }}
-            >
-              <Plus className="size-4" /> Cargar otro
-            </Btn>
+            {!draft && (
+              <Btn
+                onClick={() => {
+                  setCreated(null);
+                  setF(EMPTY);
+                  setTimeout(() => nameRef.current?.focus(), 100);
+                }}
+              >
+                <Plus className="size-4" /> Cargar otro
+              </Btn>
+            )}
             <Link href={`/admin/pedidos/${created.id}`} onClick={onClose} className="inline-flex h-11 items-center rounded-lg bg-white px-4.5 text-[0.95rem] font-bold ring-1 ring-black/15 hover:ring-black/40">
               Ver el pedido
             </Link>
@@ -215,14 +231,14 @@ export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: 
     <EditorDrawer
       open={open}
       onClose={onClose}
-      title={editing ? `Editar pedido ${order.ref}` : 'Nuevo pedido'}
+      title={editing ? `Editar pedido ${order.ref}` : draft ? 'Pedido desde WhatsApp' : 'Nuevo pedido'}
       footer={
         <div className="flex items-center justify-between gap-3">
           <p className="tabular min-w-0 truncate text-sm text-slate">
             {depositTooBig ? <span className="font-bold text-danger">La seña supera el total</span> : !editing && rest != null ? (rest > 0 ? `Resta cobrar ${money(rest)}` : 'Queda pago') : ''}
           </p>
           <Btn variant="lime" disabled={!valid || saving} onClick={() => (editing ? update.mutate() : create.mutate())}>
-            <Check className="size-4" strokeWidth={3} /> {editing ? 'Guardar cambios' : 'Anotar pedido'}
+            <Check className="size-4" strokeWidth={3} /> {editing ? 'Guardar cambios' : draft ? 'Aprobar pedido' : 'Anotar pedido'}
           </Btn>
         </div>
       }
@@ -234,6 +250,15 @@ export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: 
           if (valid && !saving) (editing ? update : create).mutate();
         }}
       >
+        {draft?.excerpt && (
+          <div className="rounded-lg bg-[#e9f9ef] p-3.5 ring-1 ring-[#145c33]/15">
+            <p className="flex items-center gap-2 text-sm font-extrabold text-ink">
+              <MessageCircle className="size-4 text-[#145c33]" aria-hidden="true" /> Lo que dice el chat
+            </p>
+            <p className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-line text-sm leading-snug text-ink/80">{draft.excerpt}</p>
+            <p className="mt-2 text-xs text-ink/60">{draft.ai ? 'Los datos de abajo salieron de este mensaje. Corregí lo que haga falta.' : 'Completá los datos de abajo con lo que dice el mensaje.'}</p>
+          </div>
+        )}
         <Section n={1} title="Cliente">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <Field label="Nombre o comercio">
@@ -349,6 +374,11 @@ export function OrderDrawer({ open, onClose, order }: { open: boolean; onClose: 
                     </Chip>
                   </div>
                 ) : null}
+                {draft?.deposit != null && f.deposit !== draft.deposit && (f.total == null || draft.deposit <= f.total) && (
+                  <button type="button" onClick={() => set('deposit', draft.deposit)} className="mt-2 text-left text-xs font-semibold text-ink underline decoration-black/30 underline-offset-2 hover:decoration-ink">
+                    El chat habla de una seña de {money(draft.deposit)}. Tocá para cargarla si ya la recibiste.
+                  </button>
+                )}
               </div>
             )}
           </div>

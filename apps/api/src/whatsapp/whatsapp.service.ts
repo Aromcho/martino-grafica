@@ -4,13 +4,13 @@ import { BusinessService } from '../business/business.service';
 import { Database, InjectDb } from '../db/db.module';
 import { waConversations, waMessages } from '../db/schema';
 import { WHATSAPP_PROVIDER, type WhatsappProvider } from './providers/provider';
-import { DEFAULT_WA_SETTINGS, type IncomingMessage, type ParsedWebhook, type WhatsappSettings } from './whatsapp.types';
+import { DEFAULT_WA_SETTINGS, waPhone, type IncomingMessage, type ParsedWebhook, type WhatsappSettings } from './whatsapp.types';
 
 const SETTINGS_KEY = 'whatsapp';
 /** Se espera a que la charla se calme antes de analizarla (cada mensaje nuevo vuelve a correr el reloj) */
 const ANALYZE_DELAY_MS = 3 * 60_000;
 const PURGE_EVERY_MS = 6 * 3600_000;
-const clean = (list: unknown) => [...new Set((Array.isArray(list) ? list : []).map((n) => String(n ?? '').replace(/\D/g, '')).filter((n) => n.length >= 8))];
+const clean = (list: unknown) => [...new Set((Array.isArray(list) ? list : []).map(waPhone).filter((n) => n.length >= 8))];
 
 /**
  * Base de la lectura de WhatsApp: recibe los mensajes ya normalizados y los guarda por charla.
@@ -51,6 +51,8 @@ export class WhatsappService implements OnApplicationBootstrap, OnApplicationShu
       excludedNumbers: clean(s.excludedNumbers),
       staffNumbers: clean(s.staffNumbers),
       retentionDays: Number.isFinite(days) ? Math.min(180, Math.max(1, days)) : DEFAULT_WA_SETTINGS.retentionDays,
+      confirmPhrase: (typeof s.confirmPhrase === 'string' && s.confirmPhrase.trim().slice(0, 60)) || DEFAULT_WA_SETTINGS.confirmPhrase,
+      digestTime: typeof s.digestTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.digestTime) ? s.digestTime : DEFAULT_WA_SETTINGS.digestTime,
     };
   }
 

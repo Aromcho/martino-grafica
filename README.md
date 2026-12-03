@@ -52,9 +52,17 @@ Después:
 - No hay nada que cargar aparte: sale de los cobros de los pedidos. Los días se cuentan con la hora del taller.
 - API: `GET /api/admin/cash?from=AAAA-MM-DD&to=AAAA-MM-DD` y `GET /api/admin/cash.xlsx` (sin fechas: lo que va del mes).
 
-## WhatsApp (base, apagado por defecto)
+## Pedidos por WhatsApp
 
-Primer paso para que los pedidos entren solos desde el WhatsApp del taller. Por ahora sólo recibe y guarda los mensajes; todavía no arma pedidos.
+**Bandeja de sugerencias (ya funciona).** En Pedidos hay una franja «Sugerencias de WhatsApp»: se pega el mensaje del cliente («Pegar mensaje»), queda una sugerencia y alguien del taller la aprueba, la corrige o la descarta. Al aprobarla pasa a ser un pedido con origen `whatsapp` y el texto del chat queda en las notas. Nada entra al tablero sin que una persona lo apruebe.
+
+- Con `ANTHROPIC_API_KEY` en `apps/api/.env`, la IA (Claude, `claude-haiku-5-5` salvo que se cambie con `WA_AI_MODEL`) lee el mensaje y completa cliente, trabajo, fecha, total y seña. Sin la clave, o si la IA falla, la sugerencia se crea igual y se completa a mano.
+- La seña que menciona el chat nunca se cobra sola: queda anotada, y se registra recién cuando alguien la carga.
+- Las sugerencias sin confirmar que nadie tocó en 7 días salen de la bandeja.
+- Rutas (panel): `GET/POST /api/admin/whatsapp/drafts`, `POST /api/admin/whatsapp/drafts/:id/approve | discard | restore`.
+- Ajustes en el panel: Datos y ajustes → Pedidos por WhatsApp (contactos que no se leen, números del equipo, frase para confirmar, hora del resumen).
+
+**Lectura automática (base, apagada por defecto).** Recibe y guarda los mensajes del WhatsApp del taller. Falta enchufarla a la bandeja: se hace cuando el número quede conectado.
 
 - `POST /api/webhooks/whatsapp` recibe los avisos con el formato de la Cloud API de Meta: lo que escribe el cliente (`messages`) y lo que el taller responde desde la app del celular (`smb_message_echoes`). Sólo entra lo que viene firmado con `WA_APP_SECRET`. Sin esa variable en el `.env`, la ruta no existe.
 - Aunque estén las credenciales, no se guarda nada hasta encenderlo: `PUT /api/admin/whatsapp/settings` con `{ "enabled": true }`. Ahí mismo se cargan los contactos que no se leen (`excludedNumbers`), los números del equipo (`staffNumbers`) y los días que se conservan los mensajes (`retentionDays`, 30 por defecto).

@@ -9,13 +9,14 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { DeliveryIcon, DueChip, ORDER_DOT, OrderStatusBadge, PaymentPill, useDebounced } from '@/components/admin/orders/bits';
 import { OrderDrawer } from '@/components/admin/orders/order-form';
+import { PasteDrawer, Suggestions } from '@/components/admin/orders/suggestions';
 import { Btn, EmptyState, LoadingBlock, PageHeader, SegmentedTabs, Select } from '@/components/admin/ui';
 import { useAdminQuery } from '@/lib/admin';
 import { get, HttpError, patch } from '@/lib/client-api';
 import { cn } from '@/lib/cn';
 import { money, plural } from '@/lib/format';
 import { advanceLabel, BOARD_HINT, BOARD_STATUSES, monthLabel, nextStatus, ORDER_STATUS_LABEL, orderedText } from '@/lib/orders';
-import type { OrderBoard, OrderSummary, WorkOrder, WorkOrderList, WorkOrderStatus } from '@/lib/types';
+import type { OrderBoard, OrderDraft, OrderSummary, WorkOrder, WorkOrderList, WorkOrderStatus } from '@/lib/types';
 
 type View = 'active' | 'unpaid' | 'delivered' | 'all';
 const VIEWS: View[] = ['active', 'unpaid', 'delivered', 'all'];
@@ -312,6 +313,9 @@ function OrdersPage() {
   const [text, setText] = useState('');
   const [month, setMonth] = useState('');
   const [drawer, setDrawer] = useState(params.get('nuevo') === '1');
+  const [paste, setPaste] = useState(false);
+  // Sugerencia de WhatsApp que se está revisando en el formulario
+  const [draft, setDraft] = useState<OrderDraft | null>(null);
   const q = useDebounced(text.trim());
   const summary = useAdminQuery<OrderSummary>(['orders', 'summary'], '/admin/orders/summary', { refetchInterval: 60_000 });
   const s = summary.data;
@@ -356,6 +360,8 @@ function OrdersPage() {
           </>
         }
       />
+
+      <Suggestions onReview={setDraft} onPaste={() => setPaste(true)} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi
@@ -418,7 +424,22 @@ function OrdersPage() {
 
       <div className="mt-4">{showBoard ? <Board onNew={() => setDrawer(true)} focus={focus} /> : <OrdersTable view={q && view === 'active' ? 'all' : view} q={q} month={month} />}</div>
 
-      <OrderDrawer open={drawer} onClose={() => setDrawer(false)} />
+      <OrderDrawer
+        open={drawer || !!draft}
+        draft={draft ?? undefined}
+        onClose={() => {
+          setDrawer(false);
+          setDraft(null);
+        }}
+      />
+      <PasteDrawer
+        open={paste}
+        onClose={() => setPaste(false)}
+        onCreated={(d) => {
+          setPaste(false);
+          setDraft(d);
+        }}
+      />
     </>
   );
 }

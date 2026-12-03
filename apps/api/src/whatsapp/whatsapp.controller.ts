@@ -4,13 +4,17 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AdminGuard } from '../common/guards/admin.guard';
+import { AnalyzerService } from './analyzer.service';
 import { WhatsappSettingsDto } from './dto/whatsapp.dto';
 import { WhatsappService } from './whatsapp.service';
 
 @ApiTags('whatsapp')
 @Controller()
 export class WhatsappController {
-  constructor(private readonly whatsapp: WhatsappService) {}
+  constructor(
+    private readonly whatsapp: WhatsappService,
+    private readonly analyzer: AnalyzerService,
+  ) {}
 
   /** Alta del webhook: el proveedor manda un desafío y hay que devolvérselo tal cual */
   @Get('webhooks/whatsapp')
@@ -38,8 +42,9 @@ export class WhatsappController {
   // ------------------------------------------------ admin
   @Get('admin/whatsapp/status')
   @UseGuards(AdminGuard)
-  status() {
-    return this.whatsapp.status();
+  async status() {
+    // ai: hay una clave de IA cargada en el servidor (sin ella, las sugerencias se completan a mano)
+    return { ...(await this.whatsapp.status()), ai: this.analyzer.configured };
   }
 
   @Put('admin/whatsapp/settings')

@@ -41,6 +41,23 @@ export interface WhatsappSettings {
   staffNumbers: string[];
   /** Días que se conservan los mensajes */
   retentionDays: number;
+  /** Lo que escribe el taller en el chat para que el pedido entre directo, sin pasar por la bandeja */
+  confirmPhrase: string;
+  /** Hora del resumen de cada mañana (HH:MM, hora del taller) */
+  digestTime: string;
 }
 
-export const DEFAULT_WA_SETTINGS: WhatsappSettings = { enabled: false, excludedNumbers: [], staffNumbers: [], retentionDays: 30 };
+export const DEFAULT_WA_SETTINGS: WhatsappSettings = { enabled: false, excludedNumbers: [], staffNumbers: [], retentionDays: 30, confirmPhrase: 'Pedido confirmado', digestTime: '09:00' };
+
+/**
+ * Lleva un teléfono escrito a mano al formato de WhatsApp (sólo dígitos, con país): 2255 12-3456 → 5492255123456.
+ * Los que ya vienen completos o son de otro país quedan como están.
+ */
+export function waPhone(raw: unknown): string {
+  let n = String(raw ?? '').replace(/\D/g, '');
+  if (n.startsWith('00')) n = n.slice(2);
+  if (n.length === 11 && n.startsWith('0')) n = n.slice(1); // 0 + característica + número
+  if (n.length === 10) return `549${n}`; // característica + número
+  if (n.length === 12 && n.startsWith('54')) return `549${n.slice(2)}`; // con país pero sin el 9 de celular
+  return n;
+}
