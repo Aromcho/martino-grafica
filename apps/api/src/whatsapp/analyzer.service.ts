@@ -57,9 +57,12 @@ function systemPrompt(today: string) {
     `Hoy es ${weekday} ${today}. Usá esa fecha para resolver "mañana", "el viernes" o "la semana que viene".`,
     'Reglas:',
     '- Anotá sólo lo que dice el texto. Si un dato no está, dejalo vacío. Nunca inventes nombres, precios ni fechas.',
-    '- trabajo: qué pidió, corto y claro ("2 carteles de lona", "Calcos", "Ploteo de camioneta"). detalle: medidas, colores, cantidades y aclaraciones.',
+    '- Completá todos los campos que el texto permita, no sólo el trabajo. Los que no aparecen van vacíos ("" o null).',
+    '- cliente: el nombre de la persona y/o del comercio si se presenta ("Lucía, Panadería Sol"). Si no lo dice, vacío.',
+    '- trabajo: qué pidió, corto y claro ("2 carteles de lona", "Calcos", "Ploteo de camioneta"). detalle: medidas, colores, cantidades, materiales y aclaraciones ("Redondos de 8 cm, con su logo").',
     '- total y sena: en pesos, número entero sin puntos ("45 mil" es 45000, "$480.000" es 480000). Si hay varias opciones de precio o es un precio por metro, dejá total vacío y contalo en detalle.',
-    '- fecha_entrega: AAAA-MM-DD sólo si se puede saber el día exacto. Si es algo como "urgente" o "antes del finde", va en nota_entrega.',
+    '- fecha_entrega: AAAA-MM-DD sólo si se puede saber el día exacto. Si nombran el mismo día de la semana que hoy ("para el viernes" dicho un viernes), es el de la semana que viene. Si es algo como "urgente" o "antes del finde", va en nota_entrega.',
+    '- sena: la seña que dejó o que dice que va a dejar ("te paso 20 mil de seña" es 20000), aunque todavía no la haya mandado.',
     '- entrega: "colocacion" si el taller tiene que ir a colocarlo o pegarlo, "envio" si se manda, "retira" en el resto.',
     '- confirmado: true sólo si el cliente dijo claramente que sí lo quiere (aceptó el presupuesto, dijo "dale, hacelo", pagó o dejó una seña). Una consulta de precio no es un pedido confirmado.',
     '- es_pedido: false si el texto no pide ningún trabajo (un saludo, un reclamo, una charla).',
@@ -87,7 +90,8 @@ const TOOL_DEF = {
       total: { type: ['integer', 'null'], description: 'Precio total en pesos' },
       sena: { type: ['integer', 'null'], description: 'Seña que dejó o va a dejar, en pesos' },
     },
-    required: ['es_pedido', 'confirmado', 'trabajo'],
+    // Todos obligatorios (pueden ir vacíos): así el modelo repasa cada dato en vez de anotar sólo el trabajo
+    required: ['es_pedido', 'confirmado', 'cliente', 'telefono', 'trabajo', 'detalle', 'entrega', 'fecha_entrega', 'nota_entrega', 'total', 'sena'],
   },
 };
 
