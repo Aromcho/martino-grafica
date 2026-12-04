@@ -66,9 +66,12 @@ Después:
 
 **Audios.** Se pasan a texto en el mismo servidor con Whisper (`services/transcriptor`, faster-whisper, modelo «small»), que sólo escucha en 127.0.0.1. Se instala con `bash services/transcriptor/instalar.sh`: crea su entorno de Python, baja el modelo (unos 500 MB), lo deja corriendo en PM2 como `martino-transcriptor` y carga `TRANSCRIPTOR_URL` y `TRANSCRIPTOR_TOKEN` en `apps/api/.env`. Transcribe un audio por vez con 2 núcleos. Si se carga `GROQ_API_KEY`, Groq queda de respaldo cuando el transcriptor no responde.
 
-**Lectura automática (base, apagada por defecto).** Recibe y guarda los mensajes del WhatsApp del taller. Falta enchufarla a la bandeja: se hace cuando el número quede conectado.
+**Lectura automática (apagada por defecto).** Recibe los mensajes del WhatsApp del taller, los guarda por charla y, cuando la charla se calma (3 minutos sin mensajes nuevos), pasa los audios a texto, le da la charla a la IA y deja una sola sugerencia por charla en la bandeja (si ya hay una abierta, la actualiza). Lo que ya se aprobó o descartó no se vuelve a sugerir, y la IA recibe los pedidos abiertos de ese cliente para no repetirlos. Si el taller escribe la frase de confirmación, la sugerencia queda confirmada.
 
-- `POST /api/webhooks/whatsapp` recibe los avisos con el formato de la Cloud API de Meta: lo que escribe el cliente (`messages`) y lo que el taller responde desde la app del celular (`smb_message_echoes`). Sólo entra lo que viene firmado con `WA_APP_SECRET`. Sin esa variable en el `.env`, la ruta no existe.
+- `POST /api/webhooks/whatsapp` recibe los avisos del proveedor elegido con `WA_PROVIDER`:
+  - `ycloud`: `whatsapp.inbound_message.received` (lo que escribe el cliente) y `whatsapp.smb.message.echoes` (lo que el taller responde desde el celular). Sólo entra lo que viene firmado (`YCloud-Signature`) con `YCLOUD_WEBHOOK_SECRET`; los audios se bajan con `YCLOUD_API_KEY`. En YCloud: Developer → Webhooks → agregar `https://<dominio>/api/webhooks/whatsapp` con esos dos eventos.
+  - `meta` (por defecto): formato de la Cloud API, campos `messages` y `smb_message_echoes`, firmado con `WA_APP_SECRET`.
+  - Sin el secreto en el `.env`, la ruta no existe.
 - Aunque estén las credenciales, no se guarda nada hasta encenderlo: `PUT /api/admin/whatsapp/settings` con `{ "enabled": true }`. Ahí mismo se cargan los contactos que no se leen (`excludedNumbers`), los números del equipo (`staffNumbers`) y los días que se conservan los mensajes (`retentionDays`, 30 por defecto).
 - Se guardan textos, audios, fotos, videos y archivos por charla (`wa_conversations`, `wa_messages`). Reacciones, stickers y ubicaciones se descartan. Los mensajes vencidos se borran solos.
 - `GET /api/admin/whatsapp/status` dice si está conectado y cuándo entró el último mensaje.
