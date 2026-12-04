@@ -409,21 +409,38 @@ export interface CashPayment {
   order: { id: string; ref: string; customerName: string; title: string; total: number | null; balance: number; status: WorkOrderStatus };
 }
 
+/** Plata que salió: un pago a un proveedor */
+export interface CashOutflow {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  note: string | null;
+  createdAt: string;
+  user: string | null;
+  supplier: { id: string; name: string };
+}
+
 export interface CashDay {
   /** YYYY-MM-DD en la hora del taller */
   day: string;
+  /** Lo que entró (señas y cobros) */
   amount: number;
   count: number;
   byMethod: CashByMethod;
   payments: CashPayment[];
+  /** Lo que salió (pagos a proveedores) */
+  out: number;
+  outflows: CashOutflow[];
 }
 
 export interface CashReport {
   from: string;
   to: string;
   today: string;
-  quick: { today: number; week: number; month: number; weekFrom: string; monthFrom: string };
+  quick: { today: number; week: number; month: number; outToday: number; outWeek: number; outMonth: number; weekFrom: string; monthFrom: string };
   total: { amount: number; count: number; byMethod: CashByMethod };
+  /** Pagos a proveedores en el rango */
+  out: { amount: number; count: number; byMethod: CashByMethod };
   /** Días con movimientos, del más nuevo al más viejo */
   days: CashDay[];
   truncated: boolean;
@@ -586,4 +603,47 @@ export interface WhatsappStatus {
   messagesLast24h: number;
   pendingAnalysis: number;
   ai: boolean;
+}
+
+// ---------------------------------------------------------------- proveedores (lo que se les compra y se les paga)
+/** PURCHASE: compra (suma a lo que se le debe) · PAYMENT: pago (lo baja) */
+export type SupplierEntryKind = 'PURCHASE' | 'PAYMENT';
+
+export interface SupplierSummary {
+  id: string;
+  name: string;
+  phone: string | null;
+  notes: string | null;
+  archived: boolean;
+  purchased: number;
+  paid: number;
+  /** Lo que se le debe (negativo: a favor del taller) */
+  balance: number;
+  monthPurchased: number;
+  monthPaid: number;
+  lastDay: string | null;
+  entries: number;
+}
+
+export interface SupplierList {
+  items: SupplierSummary[];
+  totals: { owed: number; inFavor: number; monthPurchased: number; monthPaid: number; month: string };
+}
+
+export interface SupplierEntry {
+  id: string;
+  kind: SupplierEntryKind;
+  day: string;
+  amount: number;
+  description: string | null;
+  method: PaymentMethod | null;
+  user: string | null;
+  createdAt: string;
+  /** Lo que se le debía después de este movimiento */
+  balanceAfter: number;
+}
+
+export interface SupplierDetail extends SupplierSummary {
+  /** Del más nuevo al más viejo */
+  items: SupplierEntry[];
 }

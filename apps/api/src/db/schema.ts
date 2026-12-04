@@ -41,8 +41,11 @@ export const waDirectionEnum = pgEnum('wa_direction', ['IN', 'OUT']);
 export const waDraftStatusEnum = pgEnum('wa_draft_status', ['NEW', 'APPROVED', 'DISCARDED', 'EXPIRED']);
 /** Camino de un pedido del taller, desde que se toma en el mostrador hasta que se entrega */
 export const workOrderStatusEnum = pgEnum('work_order_status', ['TO_CONFIRM', 'PENDING', 'IN_PROGRESS', 'READY', 'DELIVERED', 'CANCELLED']);
+/** Movimiento en la cuenta de un proveedor: PURCHASE (compra) suma a lo que se le debe, PAYMENT (pago) lo baja */
+export const supplierEntryKindEnum = pgEnum('supplier_entry_kind', ['PURCHASE', 'PAYMENT']);
 
 export type Role = (typeof roleEnum.enumValues)[number];
+export type SupplierEntryKind = (typeof supplierEntryKindEnum.enumValues)[number];
 export type MediaKind = (typeof mediaKindEnum.enumValues)[number];
 export type Season = (typeof seasonEnum.enumValues)[number];
 export type QuoteStatus = (typeof quoteStatusEnum.enumValues)[number];
@@ -614,6 +617,45 @@ export const waOrderDrafts = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index('wa_order_drafts_status_idx').on(t.status, t.createdAt)],
+);
+
+/** Proveedores del taller (vinilos, lonas, tintas…): a quién se le compra y cuánto se le debe */
+export const suppliers = pgTable(
+  'suppliers',
+  {
+    id: id(),
+    name: text('name').notNull(),
+    phone: text('phone'),
+    /** Qué se le compra o cualquier dato útil (alias, días de entrega) */
+    notes: text('notes'),
+    /** Ya no se le compra: no aparece en la lista, pero su cuenta se guarda */
+    archived: boolean('archived').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('suppliers_name_unique').on(sql`lower(${t.name})`)],
+);
+
+/** Cuenta corriente con cada proveedor: compras (lo que se le debe) y pagos (lo que se le saldó), con el día real de cada uno */
+export const supplierEntries = pgTable(
+  'supplier_entries',
+  {
+    id: id(),
+    supplierId: uuid('supplier_id')
+      .notNull()
+      .references(() => suppliers.id, { onDelete: 'cascade' }),
+    kind: supplierEntryKindEnum('kind').notNull(),
+    /** Día de la compra o del pago (el que pasó de verdad, no el de la carga) */
+    day: date('day', { mode: 'string' }).notNull(),
+    amount: integer('amount').notNull(),
+    /** Compra: qué se compró. Pago: nota opcional */
+    description: text('description'),
+    /** Sólo en pagos: EFECTIVO | TRANSFERENCIA | MERCADO_PAGO | TARJETA | OTRO */
+    method: text('method'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('supplier_entries_supplier_idx').on(t.supplierId, t.day), index('supplier_entries_day_idx').on(t.day)],
 );
 
 /** Registro de actividad del panel (para el dashboard) */

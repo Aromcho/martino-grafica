@@ -29,12 +29,27 @@ export interface CashPayment {
   order: { id: string; ref: string; customerName: string; title: string; total: number | null; balance: number; status: WorkOrderStatus };
 }
 
+/** Plata que salió: un pago a un proveedor */
+export interface CashOutflow {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  note: string | null;
+  createdAt: string;
+  user: string | null;
+  supplier: { id: string; name: string };
+}
+
 export interface CashDay {
   day: string;
+  /** Lo que entró (señas y cobros) */
   amount: number;
   count: number;
   byMethod: ByMethod;
   payments: CashPayment[];
+  /** Lo que salió (pagos a proveedores) */
+  out: number;
+  outflows: CashOutflow[];
 }
 
 export interface CashReport {
@@ -42,8 +57,10 @@ export interface CashReport {
   to: string;
   today: string;
   /** Totales fijos para las tarjetas de arriba, sin importar el rango elegido */
-  quick: { today: number; week: number; month: number; weekFrom: string; monthFrom: string };
+  quick: { today: number; week: number; month: number; outToday: number; outWeek: number; outMonth: number; weekFrom: string; monthFrom: string };
   total: { amount: number; count: number; byMethod: ByMethod };
+  /** Pagos a proveedores en el rango */
+  out: { amount: number; count: number; byMethod: ByMethod };
   /** Días con movimientos, del más nuevo al más viejo */
   days: CashDay[];
   /** true si el rango tenía más cobros de los que se devuelven */
@@ -77,7 +94,11 @@ type Row = {
   user_name: string | null;
 } & Record<string, unknown>;
 
-/** Caja del taller: la plata que entró (señas y cobros de los pedidos), día por día y por medio de pago */
+type OutRow = { id: string; amount: number; method: string | null; description: string | null; day: string; created_at: string; supplier_id: string; supplier_name: string; user_name: string | null } & Record<string, unknown>;
+
+const asMethod = (m: string | null): PaymentMethod => ((PAYMENT_METHODS as readonly string[]).includes(m ?? '') ? (m as PaymentMethod) : 'OTRO');
+
+/** Caja del taller: la plata que entró (señas y cobros de los pedidos) y la que salió (pagos a proveedores), día por día y por medio de pago */
 @Injectable()
 export class CashService {
   constructor(
@@ -108,7 +129,7 @@ export class CashService {
     const quickStart = dayStart(weekFrom < monthFrom ? weekFrom : monthFrom).toISOString();
     const tomorrow = dayStart(addDays(today, 1)).toISOString();
 
-    const [rows, quick] = await Promise.all([
+    const [rows, quick, outRows, outQuick] = await Promise.all([
       // n y acc: qué número de pago es dentro de su pedido y cuánto llevaba pagado hasta ahí (para saber si fue seña o saldo)
       this.db.execute<Row>(sql`
         with p as (
@@ -137,12 +158,37 @@ export class CashService {
         from work_order_payments
         where paid_at >= ${quickStart}::timestamptz and paid_at < ${tomorrow}::timestamptz
       `),
+      // Los pagos a proveedores se anotan con su día real (no con la hora de carga)
+      this.db.execute<OutRow>(sql`
+        select e.id, e.amount, e.method, e.description, to_char(e.day, 'YYYY-MM-DD') as day,
+               to_char(e.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as created_at,
+               s.id as supplier_id, s.name as supplier_name, u.name as user_name
+        from supplier_entries e
+        join suppliers s on s.id = e.supplier_id
+        left join users u on u.id = e.user_id
+        where e.kind = 'PAYMENT' and e.day >= ${from}::date and e.day <= ${to}::date
+        order by e.day desc, e.created_at desc, e.id desc
+        limit ${MAX_ROWS + 1}
+      `),
+      this.db.execute<{ today: number; week: number; month: number }>(sql`
+        select coalesce(sum(amount) filter (where day = ${today}::date), 0)::float8 as today,
+               coalesce(sum(amount) filter (where day >= ${weekFrom}::date), 0)::float8 as week,
+               coalesce(sum(amount) filter (where day >= ${monthFrom}::date), 0)::float8 as month
+        from supplier_entries
+        where kind = 'PAYMENT' and day >= least(${weekFrom}::date, ${monthFrom}::date) and day <= ${today}::date
+      `),
     ]);
 
-    const truncated = rows.rows.length > MAX_ROWS;
-    const list = truncated ? rows.rows.slice(0, MAX_ROWS) : rows.rows;
+    const truncated = rows.rows.length > MAX_ROWS || outRows.rows.length > MAX_ROWS;
+    const list = rows.rows.slice(0, MAX_ROWS);
     const days = new Map<string, CashDay>();
     const total = { amount: 0, count: 0, byMethod: emptyByMethod() };
+    const out = { amount: 0, count: 0, byMethod: emptyByMethod() };
+    const dayOf = (day: string) => {
+      let d = days.get(day);
+      if (!d) days.set(day, (d = { day, amount: 0, count: 0, byMethod: emptyByMethod(), payments: [], out: 0, outflows: [] }));
+      return d;
+    };
 
     for (const r of list) {
       const method = (PAYMENT_METHODS as readonly string[]).includes(r.method) ? (r.method as PaymentMethod) : 'OTRO';
@@ -152,8 +198,7 @@ export class CashService {
       const completes = orderTotal != null && Number(r.acc) >= orderTotal;
       const concept: CashConcept = completes ? (first ? 'TOTAL' : 'SALDO') : first ? 'SENA' : 'A_CUENTA';
 
-      let d = days.get(r.day);
-      if (!d) days.set(r.day, (d = { day: r.day, amount: 0, count: 0, byMethod: emptyByMethod(), payments: [] }));
+      const d = dayOf(r.day);
       d.amount += amount;
       d.count += 1;
       d.byMethod[method] += amount;
@@ -180,14 +225,37 @@ export class CashService {
       total.byMethod[method] += amount;
     }
 
+    for (const r of outRows.rows.slice(0, MAX_ROWS)) {
+      const method = asMethod(r.method);
+      const amount = Number(r.amount);
+      const d = dayOf(r.day);
+      d.out += amount;
+      d.outflows.push({ id: r.id, amount, method, note: r.description, createdAt: r.created_at, user: r.user_name, supplier: { id: r.supplier_id, name: r.supplier_name } });
+      out.amount += amount;
+      out.count += 1;
+      out.byMethod[method] += amount;
+    }
+
     const q = quick.rows[0];
+    const oq = outQuick.rows[0];
     return {
       from,
       to,
       today,
-      quick: { today: Number(q?.today ?? 0), week: Number(q?.week ?? 0), month: Number(q?.month ?? 0), weekFrom, monthFrom },
+      quick: {
+        today: Number(q?.today ?? 0),
+        week: Number(q?.week ?? 0),
+        month: Number(q?.month ?? 0),
+        outToday: Number(oq?.today ?? 0),
+        outWeek: Number(oq?.week ?? 0),
+        outMonth: Number(oq?.month ?? 0),
+        weekFrom,
+        monthFrom,
+      },
       total,
-      days: [...days.values()],
+      out,
+      // Del día más nuevo al más viejo (un día puede tener sólo entradas, sólo salidas o las dos)
+      days: [...days.values()].sort((a, b) => b.day.localeCompare(a.day)),
       truncated,
     };
   }

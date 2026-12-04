@@ -18,6 +18,7 @@ import { RevalidateModule } from './revalidate/revalidate.module';
 import { SearchModule } from './search/search.module';
 import { StatsModule } from './stats/stats.module';
 import { StoreModule } from './store/store.module';
+import { SuppliersModule } from './suppliers/suppliers.module';
 import { UsersModule } from './users/users.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { WorksModule } from './works/works.module';
@@ -42,6 +43,7 @@ import { WorksModule } from './works/works.module';
     StatsModule,
     StoreModule,
     WhatsappModule,
+    SuppliersModule,
   ],
   controllers: [HealthController],
   providers: [

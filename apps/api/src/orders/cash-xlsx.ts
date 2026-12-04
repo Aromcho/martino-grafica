@@ -48,17 +48,32 @@ export async function buildCashXlsx(report: CashReport, businessName: string): P
   const writeExcelFile = await loadWriter();
   const range = report.from === report.to ? `Día ${dmy(report.from)}` : `Del ${dmy(report.from)} al ${dmy(report.to)}`;
   const days = [...report.days].reverse(); // en la planilla, del más viejo al más nuevo
-  const cols = PAYMENT_METHODS.length + 3;
+  const cols = PAYMENT_METHODS.length + 5;
+  const outTotal = report.out?.amount ?? 0;
 
   const byDay: Row[] = [
     [{ value: `Caja · ${businessName}`, fontWeight: 'bold', fontSize: 14, columnSpan: cols }, ...Array(cols - 1).fill(null)],
-    [{ value: `${range} · señas y cobros de los pedidos`, textColor: '#555C63', columnSpan: cols }, ...Array(cols - 1).fill(null)],
+    [{ value: `${range} · entró: señas y cobros de los pedidos · salió: pagos a proveedores`, textColor: '#555C63', columnSpan: cols }, ...Array(cols - 1).fill(null)],
     [],
-    [head('Día'), ...PAYMENT_METHODS.map((m) => head(METHOD_TITLE[m], 'right')), head('Total del día', 'right'), head('Cobros', 'right')],
-    ...days.map((d): Row => [{ value: asDate(d.day), type: Date, format: DAY, align: 'left' }, ...PAYMENT_METHODS.map((m) => money(d.byMethod[m])), money(d.amount, { fontWeight: 'bold' }), { value: d.count, type: Number, align: 'right' }]),
-    [{ value: 'Total', ...totalStyle }, ...PAYMENT_METHODS.map((m) => money(report.total.byMethod[m], totalStyle)), money(report.total.amount, totalStyle), { value: report.total.count, type: Number, align: 'right', ...totalStyle }],
+    [head('Día'), ...PAYMENT_METHODS.map((m) => head(METHOD_TITLE[m], 'right')), head('Entró', 'right'), head('Pagos a proveedores', 'right'), head('Quedó', 'right'), head('Cobros', 'right')],
+    ...days.map((d): Row => [
+      { value: asDate(d.day), type: Date, format: DAY, align: 'left' },
+      ...PAYMENT_METHODS.map((m) => money(d.byMethod[m])),
+      money(d.amount, { fontWeight: 'bold' }),
+      money(d.out ?? 0, { textColor: '#912018' }),
+      money(d.amount - (d.out ?? 0), { fontWeight: 'bold' }),
+      { value: d.count, type: Number, align: 'right' },
+    ]),
+    [
+      { value: 'Total', ...totalStyle },
+      ...PAYMENT_METHODS.map((m) => money(report.total.byMethod[m], totalStyle)),
+      money(report.total.amount, totalStyle),
+      money(outTotal, { ...totalStyle, textColor: '#912018' }),
+      money(report.total.amount - outTotal, totalStyle),
+      { value: report.total.count, type: Number, align: 'right', ...totalStyle },
+    ],
   ];
-  if (!days.length) byDay.splice(4, 0, [{ value: 'No entró plata en estas fechas', textColor: '#555C63', columnSpan: cols }, ...Array(cols - 1).fill(null)]);
+  if (!days.length) byDay.splice(4, 0, [{ value: 'No hubo movimientos en estas fechas', textColor: '#555C63', columnSpan: cols }, ...Array(cols - 1).fill(null)]);
 
   const detail: Row[] = [
     ['Día', 'Hora', 'Pedido', 'Cliente', 'Trabajo', 'Concepto', 'Medio de pago', 'Importe', 'Total del pedido', 'Resta cobrar', 'Estado del pedido', 'Nota', 'Lo cargó'].map((t, i) => head(t, i >= 7 && i <= 9 ? 'right' : 'left')),
@@ -81,9 +96,24 @@ export async function buildCashXlsx(report: CashReport, businessName: string): P
     ),
   ];
 
+  const outflows: Row[] = [
+    ['Día', 'Proveedor', 'Nota', 'Medio de pago', 'Importe', 'Lo cargó'].map((t, i) => head(t, i === 4 ? 'right' : 'left')),
+    ...days.flatMap((d) =>
+      [...(d.outflows ?? [])].reverse().map((o): Row => [
+        { value: asDate(d.day), type: Date, format: DAY, align: 'left' },
+        o.supplier.name,
+        o.note,
+        METHOD_TITLE[o.method],
+        money(o.amount, { fontWeight: 'bold' }),
+        o.user,
+      ]),
+    ),
+  ];
+
   const sheets: Sheet[] = [
-    { data: byDay, sheet: 'Por día', orientation: 'landscape', stickyRowsCount: 4, columns: [{ width: 14 }, ...PAYMENT_METHODS.map(() => ({ width: 16 })), { width: 16 }, { width: 9 }] },
+    { data: byDay, sheet: 'Por día', orientation: 'landscape', stickyRowsCount: 4, columns: [{ width: 14 }, ...PAYMENT_METHODS.map(() => ({ width: 16 })), { width: 16 }, { width: 20 }, { width: 16 }, { width: 9 }] },
     { data: detail, sheet: 'Cobro por cobro', orientation: 'landscape', stickyRowsCount: 1, columns: [14, 8, 10, 26, 30, 15, 16, 14, 16, 14, 18, 30, 20].map((width) => ({ width })) },
+    { data: outflows, sheet: 'Pagos a proveedores', orientation: 'landscape', stickyRowsCount: 1, columns: [14, 26, 34, 16, 14, 20].map((width) => ({ width })) },
   ];
   return writeExcelFile(sheets, { fontFamily: 'Calibri', fontSize: 11 }).toBuffer();
 }
