@@ -54,7 +54,7 @@ export function Visit({ id = 'horarios' }: { id?: string }) {
           )}
           {info.paymentMethods?.length > 0 && <p className="mt-3 text-smoke">Medios de pago: {info.paymentMethods.join(', ')}.</p>}
         </div>
-        <MapEmbed lat={info.lat} lng={info.lng} label={`${info.address}, ${info.city}`} />
+        <MapEmbed lat={info.lat} lng={info.lng} label={`${info.address}, ${info.city}`} photo={{ src: '/media/taller/frente.webp', alt: `Frente de Martino Gráfica en ${info.address}, ${info.city}` }} />
       </div>
     </section>
   );
