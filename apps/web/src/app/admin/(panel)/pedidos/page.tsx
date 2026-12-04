@@ -10,7 +10,8 @@ import { toast } from 'sonner';
 import { DeliveryIcon, DueChip, ORDER_DOT, OrderStatusBadge, PaymentPill, useDebounced } from '@/components/admin/orders/bits';
 import { OrderDrawer } from '@/components/admin/orders/order-form';
 import { PasteDrawer, Suggestions } from '@/components/admin/orders/suggestions';
-import { Btn, EmptyState, LoadingBlock, PageHeader, SegmentedTabs, Select } from '@/components/admin/ui';
+import { ShopBanner } from '@/components/admin/shop-banner';
+import { Btn, EmptyState, LoadingBlock, SegmentedTabs, Select } from '@/components/admin/ui';
 import { useAdminQuery } from '@/lib/admin';
 import { get, HttpError, patch } from '@/lib/client-api';
 import { cn } from '@/lib/cn';
@@ -346,7 +347,7 @@ function OrdersPage() {
 
   return (
     <>
-      <PageHeader
+      <ShopBanner
         title="Pedidos"
         text="Lo que se encarga en el local: anotalo, seguí en qué está y pasale el link de seguimiento al cliente."
         actions={

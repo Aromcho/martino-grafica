@@ -3,16 +3,10 @@
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
-
-/** Videos reales del taller (verticales, sin sonido, filmados con el celular) */
-const CLIPS = [
-  { src: '/media/taller/taller.mp4', poster: '/media/taller/taller.webp', label: 'El taller', alt: 'Recorrido por el local de Martino Gráfica: la pared con el logo, el mostrador y la impresora' },
-  { src: '/media/taller/diseno.mp4', poster: '/media/taller/diseno.webp', label: 'Diseño', alt: 'El logo de Martino Gráfica en la pared y un diseño en preparación en la computadora' },
-  { src: '/media/taller/pantalla.mp4', poster: '/media/taller/pantalla.webp', label: 'En la compu', alt: 'Un cartel en preparación en la pantalla del taller' },
-];
+import { SHOP_CLIPS, type ShopClip } from '@/lib/shop-media';
 
 /** Reproduce sólo mientras se ve (y nunca si la persona pidió menos movimiento) */
-function Clip({ clip, className }: { clip: (typeof CLIPS)[number]; className?: string }) {
+function Clip({ clip, className }: { clip: ShopClip; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const reduce = useReducedMotion();
 
@@ -45,7 +39,7 @@ function Clip({ clip, className }: { clip: (typeof CLIPS)[number]; className?: s
 export function ShopReel({ className }: { className?: string }) {
   return (
     <div className={cn('-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0', className)}>
-      {CLIPS.map((clip, i) => (
+      {SHOP_CLIPS.map((clip, i) => (
         <Clip key={clip.src} clip={clip} className={cn('w-[42vw] max-w-[13rem] lg:w-[10.5rem] xl:w-[12.5rem]', i === 1 && 'lg:translate-y-8', i === 2 && 'lg:-translate-y-4')} />
       ))}
     </div>
