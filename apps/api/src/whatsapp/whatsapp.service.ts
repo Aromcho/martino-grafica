@@ -8,7 +8,7 @@ import { DEFAULT_WA_SETTINGS, waPhone, type IncomingMessage, type ParsedWebhook,
 
 const SETTINGS_KEY = 'whatsapp';
 /** Se espera a que la charla se calme antes de analizarla (cada mensaje nuevo vuelve a correr el reloj) */
-const ANALYZE_DELAY_MS = 3 * 60_000;
+const ANALYZE_DELAY_MS = Number(process.env.WA_ANALYZE_DELAY_MS) || 3 * 60_000;
 const PURGE_EVERY_MS = 6 * 3600_000;
 const clean = (list: unknown) => [...new Set((Array.isArray(list) ? list : []).map(waPhone).filter((n) => n.length >= 8))];
 

@@ -36,6 +36,20 @@
       "when": 1796334302489,
       "tag": "0004_sugerencias",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796335978862,
+      "tag": "0005_entrada",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796398964806,
+      "tag": "0006_proveedores",
+      "breakpoints": true
     }
   ]
 }

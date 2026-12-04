@@ -15,6 +15,13 @@ export interface WhatsappProvider {
   /** Alta del webhook: devuelve el texto a responder, o null si el pedido no es válido */
   verifyChallenge(query: Record<string, unknown>): string | null;
   parse(body: unknown): ParsedWebhook;
+  /** Baja un adjunto (audio, foto) guardado en mediaId. null si este proveedor no lo permite o falló. */
+  downloadMedia?(mediaId: string): Promise<DownloadedMedia | null>;
+}
+
+export interface DownloadedMedia {
+  data: Buffer;
+  mime: string;
 }
 
 export const WHATSAPP_PROVIDER = Symbol('WHATSAPP_PROVIDER');

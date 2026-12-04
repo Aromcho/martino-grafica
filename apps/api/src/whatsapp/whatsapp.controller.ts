@@ -5,6 +5,7 @@ import type { Request } from 'express';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { AnalyzerService } from './analyzer.service';
+import { TranscriberService } from './transcriber.service';
 import { WhatsappSettingsDto } from './dto/whatsapp.dto';
 import { WhatsappService } from './whatsapp.service';
 
@@ -14,6 +15,7 @@ export class WhatsappController {
   constructor(
     private readonly whatsapp: WhatsappService,
     private readonly analyzer: AnalyzerService,
+    private readonly transcriber: TranscriberService,
   ) {}
 
   /** Alta del webhook: el proveedor manda un desafío y hay que devolvérselo tal cual */
@@ -44,7 +46,8 @@ export class WhatsappController {
   @UseGuards(AdminGuard)
   async status() {
     // ai: hay una clave de IA cargada en el servidor (sin ella, las sugerencias se completan a mano)
-    return { ...(await this.whatsapp.status()), ai: this.analyzer.configured };
+    // audio: qué pasa los audios a texto (vacío = no se reciben audios)
+    return { ...(await this.whatsapp.status()), ai: this.analyzer.configured, audio: this.transcriber.engines };
   }
 
   @Put('admin/whatsapp/settings')

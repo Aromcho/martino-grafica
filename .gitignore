@@ -14,3 +14,8 @@ coverage/
 Thumbs.db
 *.log
 qa/
+
+# Transcriptor (Whisper): entorno y modelo se instalan en el servidor
+services/transcriptor/.venv
+services/transcriptor/modelos
+__pycache__/

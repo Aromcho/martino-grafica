@@ -1,0 +1,249 @@
+{
+  "name": "Martino · WhatsApp → pedido sugerido",
+  "nodes": [
+    {
+      "id": "1b7746b4-5d15-5610-8f93-28f380ebc855",
+      "name": "Cómo se usa",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -440
+      ],
+      "parameters": {
+        "width": 600,
+        "height": 320,
+        "content": "## Martino · mensajes y audios de WhatsApp → pedido sugerido\n\nRecibe un mensaje del cliente (texto o audio) y lo manda al panel de Martino. Si es un audio, **el servidor de Martino lo pasa a texto con su propio Whisper** (no usa servicios externos). La sugerencia aparece en **Pedidos → Sugerencias de WhatsApp**.\n\n**Se llama así** (POST, con la clave en el encabezado `x-martino-clave`):\n- `audio`: el archivo (ogg, mp3, m4a, wav…), o `text`: el mensaje escrito\n- `phone`, `name`: de quién es (opcionales)\n- `id`: id del mensaje, para no cargarlo dos veces (opcional)\n- `always`: `true` para cargarlo aunque no parezca un pedido\n\nAntes de activarlo: crear las 2 credenciales «Header Auth» que piden los nodos."
+      }
+    },
+    {
+      "id": "0f78acc6-9906-591a-a2c8-96a04c51d026",
+      "name": "Llega un mensaje",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -420,
+        0
+      ],
+      "webhookId": "0198b63c-6f7f-5a87-b4d9-ee2345cf6653",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "martino-whatsapp",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CREAR-1",
+          "name": "Martino · clave para llamar a este flujo"
+        }
+      }
+    },
+    {
+      "id": "2c010d48-74fa-52a1-aa3b-9ef0258b13ef",
+      "name": "¿Es un audio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a2b1c186-e351-5c9e-ba42-e0079b6c7f68",
+              "leftValue": "={{ $binary.audio !== undefined }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9bf0d78f-8dd7-5a17-bb3c-05ca9f645d40",
+      "name": "Mandar el audio a Martino",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        100,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://martinografica.com/api/intake/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "audio",
+              "inputDataFieldName": "audio"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Llega un mensaje').item.json.body.text ?? '' }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $('Llega un mensaje').item.json.body.phone ?? '' }}"
+            },
+            {
+              "name": "contactName",
+              "value": "={{ $('Llega un mensaje').item.json.body.name ?? '' }}"
+            },
+            {
+              "name": "externalId",
+              "value": "={{ $('Llega un mensaje').item.json.body.id ?? '' }}"
+            },
+            {
+              "name": "always",
+              "value": "={{ String($('Llega un mensaje').item.json.body.always) === 'true' ? 'true' : 'false' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 240000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CREAR-2",
+          "name": "Martino · clave de entrada"
+        }
+      }
+    },
+    {
+      "id": "ee424eae-d73a-585b-9abe-16748705ba67",
+      "name": "Mandar el texto a Martino",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        100,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://martinografica.com/api/intake/whatsapp",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: ($('Llega un mensaje').item.json.body.text ?? '').toString(), phone: $('Llega un mensaje').item.json.body.phone || undefined, contactName: $('Llega un mensaje').item.json.body.name || undefined, externalId: $('Llega un mensaje').item.json.body.id || undefined, always: String($('Llega un mensaje').item.json.body.always) === 'true' }) }}",
+        "options": {
+          "timeout": 240000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "CREAR-2",
+          "name": "Martino · clave de entrada"
+        }
+      }
+    },
+    {
+      "id": "56a1dbb9-a223-590f-833c-73251e170b02",
+      "name": "Responder lo que dijo Martino",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Llega un mensaje": {
+      "main": [
+        [
+          {
+            "node": "¿Es un audio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es un audio?": {
+      "main": [
+        [
+          {
+            "node": "Mandar el audio a Martino",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mandar el texto a Martino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar el audio a Martino": {
+      "main": [
+        [
+          {
+            "node": "Responder lo que dijo Martino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandar el texto a Martino": {
+      "main": [
+        [
+          {
+            "node": "Responder lo que dijo Martino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

@@ -6,7 +6,9 @@ import { waOrderDrafts } from '../db/schema';
 import type { CreateOrderDto } from '../orders/dto/order.dto';
 import { OrdersService } from '../orders/orders.service';
 import { AnalyzerService, EMPTY_FIELDS } from './analyzer.service';
-import type { ApproveDraftDto } from './dto/whatsapp.dto';
+import type { ApproveDraftDto, IntakeMessageDto } from './dto/whatsapp.dto';
+import { WhatsappService } from './whatsapp.service';
+import { waPhone } from './whatsapp.types';
 
 type Draft = typeof waOrderDrafts.$inferSelect;
 
@@ -28,6 +30,7 @@ export class DraftsService implements OnApplicationBootstrap, OnApplicationShutd
     @InjectDb() private readonly db: Database,
     private readonly orders: OrdersService,
     private readonly analyzer: AnalyzerService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   onApplicationBootstrap() {
@@ -77,6 +80,47 @@ export class DraftsService implements OnApplicationBootstrap, OnApplicationShutd
       .values({ origin: 'pegado', ...f, excerpt: text.slice(0, 4000), model: read ? this.analyzer.model : null, createdBy: userId ?? null })
       .returning();
     return { draft: this.present(row), ai: !!read, isOrder: read?.isOrder ?? true };
+  }
+
+  /** Si el mensaje no se tiene que cargar (contacto excluido o ya cargado), el motivo. Se consulta antes de pasar un audio a texto. */
+  async skipReason(dto: Pick<IntakeMessageDto, 'phone' | 'externalId'>) {
+    const phone = dto.phone ? waPhone(dto.phone) : '';
+    if (phone && (await this.whatsapp.settings()).excludedNumbers.includes(phone)) return { ok: true, created: false, skipped: 'contacto_excluido' as const };
+    if (dto.externalId) {
+      const [dup] = await this.db.select({ id: waOrderDrafts.id }).from(waOrderDrafts).where(eq(waOrderDrafts.externalId, dto.externalId));
+      if (dup) return { ok: true, created: false, skipped: 'repetido' as const, id: dup.id };
+    }
+    return null;
+  }
+
+  /**
+   * Mensaje que manda otro sistema (un flujo de n8n, el lector de chats). Entra a la misma bandeja:
+   * no se guarda nada de los contactos excluidos, un mensaje repetido no se carga dos veces y,
+   * salvo que se pida con `always`, sólo se arma la sugerencia si la IA ve un pedido.
+   */
+  async fromIntake(dto: IntakeMessageDto & { text: string }) {
+    const skip = await this.skipReason(dto);
+    if (skip) return skip;
+    const read = await this.analyzer.analyze(dto.text, nowInStoreTz().ymd);
+    if (!dto.always && !read) return { ok: true, created: false, skipped: 'sin_ia' as const };
+    if (!dto.always && !read!.isOrder) return { ok: true, created: false, skipped: 'no_es_pedido' as const };
+    const f = read?.fields ?? EMPTY_FIELDS;
+    const [row] = await this.db
+      .insert(waOrderDrafts)
+      .values({
+        origin: dto.audio ? 'audio' : 'chat',
+        ...f,
+        customerName: f.customerName || dto.contactName?.trim().slice(0, 80) || '',
+        phone: f.phone ?? (dto.phone?.trim() && /^[\d\s()+-]{6,24}$/.test(dto.phone.trim()) ? dto.phone.trim() : null),
+        excerpt: dto.text.slice(0, 4000),
+        externalId: dto.externalId?.trim() || null,
+        model: read ? this.analyzer.model : null,
+      })
+      .onConflictDoNothing({ target: waOrderDrafts.externalId })
+      .returning();
+    // Dos avisos del mismo mensaje a la vez: gana el primero
+    if (!row) return { ok: true, created: false, skipped: 'repetido' as const };
+    return { ok: true, created: true, id: row.id, ai: !!read, confirmed: row.confirmed };
   }
 
   /**
