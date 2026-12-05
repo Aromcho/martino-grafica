@@ -619,6 +619,33 @@ export const waOrderDrafts = pgTable(
   (t) => [index('wa_order_drafts_status_idx').on(t.status, t.createdAt)],
 );
 
+/**
+ * Lo que la lectura de WhatsApp hizo sola en un pedido (cargarlo, moverlo de estado, cambiarle la fecha o el precio, anotar algo).
+ * Queda a la vista en el panel y, salvo las notas, se puede deshacer.
+ */
+export const waAutoChanges = pgTable(
+  'wa_auto_changes',
+  {
+    id: id(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => workOrders.id, { onDelete: 'cascade' }),
+    conversationId: uuid('conversation_id').references(() => waConversations.id, { onDelete: 'set null' }),
+    /** created | status | due_date | total | note */
+    kind: text('kind').notNull(),
+    fromValue: text('from_value'),
+    toValue: text('to_value'),
+    /** Lo que dice el chat y lo causó */
+    quote: text('quote'),
+    /** Último mensaje que se había leído: lo anterior ya no se vuelve a aplicar */
+    seenUntil: timestamp('seen_until', { withTimezone: true }),
+    undoneAt: timestamp('undone_at', { withTimezone: true }),
+    undoneBy: uuid('undone_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('wa_auto_changes_created_idx').on(t.createdAt), index('wa_auto_changes_conversation_idx').on(t.conversationId, t.seenUntil)],
+);
+
 /** Proveedores del taller (vinilos, lonas, tintas…): a quién se le compra y cuánto se le debe */
 export const suppliers = pgTable(
   'suppliers',

@@ -45,9 +45,11 @@ export interface WhatsappSettings {
   confirmPhrase: string;
   /** Hora del resumen de cada mañana (HH:MM, hora del taller) */
   digestTime: string;
+  /** Encendido: lo que la IA lee con seguridad se aplica solo (pedidos nuevos, cambios de estado, fechas, precios). Apagado: todo pasa por la bandeja. */
+  autoApply: boolean;
 }
 
-export const DEFAULT_WA_SETTINGS: WhatsappSettings = { enabled: false, excludedNumbers: [], staffNumbers: [], retentionDays: 30, confirmPhrase: 'Pedido confirmado', digestTime: '09:00' };
+export const DEFAULT_WA_SETTINGS: WhatsappSettings = { enabled: false, excludedNumbers: [], staffNumbers: [], retentionDays: 30, confirmPhrase: 'Pedido confirmado', digestTime: '09:00', autoApply: true };
 
 /**
  * Lleva un teléfono escrito a mano al formato de WhatsApp (sólo dígitos, con país): 2255 12-3456 → 5492255123456.

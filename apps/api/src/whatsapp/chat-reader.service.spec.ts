@@ -27,3 +27,11 @@ test('la charla queda con hora del taller, quién habla y los audios pasados a t
     ].join('\n'),
   );
 });
+
+test('las fotos que ve la IA llevan su número', () => {
+  const chat = buildChat([
+    { direction: 'IN', type: 'image', text: null, transcript: null, sentAt: at('2026-12-04T13:15:00Z'), imageNo: 1 },
+    { direction: 'IN', type: 'image', text: 'comprobante', transcript: null, sentAt: at('2026-12-04T13:16:00Z'), imageNo: 2 },
+  ]);
+  assert.equal(chat, '[04/12 10:15] Cliente: (foto 1)\n[04/12 10:16] Cliente: (foto 2) comprobante');
+});

@@ -9,6 +9,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { DeliveryIcon, DueChip, ORDER_DOT, OrderStatusBadge, PaymentPill, useDebounced } from '@/components/admin/orders/bits';
 import { OrderDrawer } from '@/components/admin/orders/order-form';
+import { AutoChanges } from '@/components/admin/orders/auto-changes';
 import { PasteDrawer, Suggestions } from '@/components/admin/orders/suggestions';
 import { ShopBanner } from '@/components/admin/shop-banner';
 import { Btn, EmptyState, LoadingBlock, SegmentedTabs, Select } from '@/components/admin/ui';
@@ -363,6 +364,7 @@ function OrdersPage() {
       />
 
       <Suggestions onReview={setDraft} onPaste={() => setPaste(true)} />
+      <AutoChanges />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi
