@@ -32,6 +32,9 @@ export interface OrderChange {
   total: number | null;
   /** Plata que el cliente dice que pagó o que se ve en un comprobante: se anota, no se cobra sola */
   paid: number | null;
+  /** Si el cliente cambió lo que pidió: cómo queda el trabajo y el detalle completos */
+  title: string | null;
+  details: string | null;
   note: string | null;
   /** Lo que dice el chat y lo muestra */
   quote: string;
@@ -105,10 +108,12 @@ export function normalizeChanges(raw: unknown, allowed: Set<number>): OrderChang
       dueDate: isYmd(r.fecha_entrega) ? r.fecha_entrega : null,
       total: pesos(r.total),
       paid: pesos(r.pago),
+      title: text(r.trabajo, 160) || null,
+      details: typeof r.detalle === 'string' && r.detalle.trim() ? r.detalle.trim().slice(0, 4000) : null,
       note: text(r.nota, 300) || null,
       quote: text(r.cita, 300),
     };
-    if (change.status || change.dueDate || change.total != null || change.paid != null || change.note) out.push(change);
+    if (change.status || change.dueDate || change.total != null || change.paid != null || change.title || change.details || change.note) out.push(change);
   }
   return out;
 }
@@ -136,6 +141,7 @@ function systemPrompt(today: string) {
     '- cambios: sólo para los pedidos de <pedidos_cargados>, con su número ("#0042"). Uno por pedido, con lo que el chat dice que cambió:',
     '  · estado: "por_hacer" si el cliente confirma un pedido que estaba "A confirmar"; "en_produccion" si el cliente aprueba el diseño o el taller avisa que arrancó; "listo" si el taller avisa que está terminado o listo para retirar; "entregado" si se lo llevó, lo retiró, se colocó o se envió; "cancelado" si el cliente o el taller lo cancelan. Vacío si no cambia.',
     '  · fecha_entrega y total: sólo si en el chat se acuerda una fecha o un precio nuevo para ese pedido.',
+    '  · trabajo y detalle: sólo si el cliente cambia lo que pidió (otro diseño, otra medida, otra cantidad, otro color). Escribí cómo quedan completos, juntando lo que ya tenía con el cambio. Vacíos si no cambia.',
     '  · pago: la plata que el cliente dice que pagó o que se ve en un comprobante (transferencia, Mercado Pago), en pesos.',
     '  · nota: otro dato útil para el pedido (cambió una medida, un color, la dirección). cita: las palabras del chat que lo muestran, cortas.',
     '- Fotos: si te muestran fotos, son las que figuran en la charla como "(foto N)". Si una es un comprobante de pago, usá su monto: en pago del pedido que corresponda, o en sena si es para el pedido nuevo.',
@@ -174,6 +180,8 @@ const TOOL_DEF = {
             fecha_entrega: { type: 'string', description: 'AAAA-MM-DD, o vacío' },
             total: { type: ['integer', 'null'], description: 'Precio nuevo en pesos' },
             pago: { type: ['integer', 'null'], description: 'Plata que pagó, en pesos' },
+            trabajo: { type: 'string', description: 'Cómo queda el trabajo si lo cambió, o vacío' },
+            detalle: { type: 'string', description: 'Cómo queda el detalle completo si lo cambió, o vacío' },
             nota: { type: 'string' },
             cita: { type: 'string', description: 'Las palabras del chat que lo muestran' },
           },

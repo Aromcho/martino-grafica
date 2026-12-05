@@ -28,6 +28,14 @@ function what(c: WaAutoChange) {
       return `Entrega: ${formatDate(c.to, { weekday: 'short', day: 'numeric', month: 'short' })}`;
     case 'total':
       return `Precio: ${c.from ? `${money(Number(c.from))} → ` : ''}${money(Number(c.to))}`;
+    case 'details': {
+      try {
+        const j = JSON.parse(c.to ?? '{}') as { title?: string; details?: string | null };
+        return `Ahora: ${[j.title, j.details].filter(Boolean).join(' · ')}`;
+      } catch {
+        return 'Cambió lo que pidió';
+      }
+    }
     default:
       return c.to ?? 'Nota en el pedido';
   }

@@ -52,9 +52,14 @@ describe('normalizeChanges', () => {
       known,
     );
     assert.deepEqual(ch, [
-      { number: 42, status: 'READY', dueDate: null, total: null, paid: null, note: null, quote: 'ya está listo' },
-      { number: 7, status: 'CANCELLED', dueDate: '2026-12-10', total: 50000, paid: 20000, note: 'cambia el color', quote: 'mejor no' },
+      { number: 42, status: 'READY', dueDate: null, total: null, paid: null, title: null, details: null, note: null, quote: 'ya está listo' },
+      { number: 7, status: 'CANCELLED', dueDate: '2026-12-10', total: 50000, paid: 20000, title: null, details: null, note: 'cambia el color', quote: 'mejor no' },
     ]);
+  });
+
+  it('toma el trabajo y el detalle nuevos cuando el cliente cambia lo que pidió', () => {
+    const [ch] = normalizeChanges([{ pedido: '#0042', estado: '', trabajo: ' Calcos  de la Fórmula 2 ', detalle: '15 x 15 cm', cita: 'que sean de 15 por 15' }], known);
+    assert.deepEqual([ch.title, ch.details, ch.status], ['Calcos de la Fórmula 2', '15 x 15 cm', null]);
   });
 
   it('descarta lo que no cambia nada o viene mal escrito', () => {

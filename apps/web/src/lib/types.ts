@@ -598,7 +598,7 @@ export interface WhatsappSettings {
 /** Algo que la lectura de WhatsApp hizo sola en un pedido */
 export interface WaAutoChange {
   id: string;
-  kind: 'created' | 'status' | 'due_date' | 'total' | 'note';
+  kind: 'created' | 'status' | 'due_date' | 'total' | 'details' | 'note';
   from: string | null;
   to: string | null;
   /** Lo que dijo el chat */

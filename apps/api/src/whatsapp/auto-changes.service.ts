@@ -12,6 +12,7 @@ export interface KnownOrder {
   id: string;
   number: number;
   title: string;
+  details: string | null;
   status: WorkOrderStatus;
   dueDate: string | null;
   total: number | null;
@@ -19,7 +20,9 @@ export interface KnownOrder {
 }
 
 /** Qué se puede deshacer y cómo se muestra */
-type Kind = 'created' | 'status' | 'due_date' | 'total' | 'note';
+type Kind = 'created' | 'status' | 'due_date' | 'total' | 'details' | 'note';
+/** Trabajo y detalle se guardan juntos para poder volver atrás */
+const job = (title: string, details: string | null) => JSON.stringify({ title, details });
 
 const money = (n: number) => `$${n.toLocaleString('es-AR')}`;
 const ref = (n: number) => `#${String(n).padStart(4, '0')}`;
@@ -117,6 +120,7 @@ export class AutoChangesService {
             ch.dueDate ? `entrega el ${ch.dueDate}` : null,
             ch.total != null ? `precio ${money(ch.total)}` : null,
             ch.paid != null ? `pago de ${money(ch.paid)}` : null,
+            ch.title || ch.details ? `cambiar el trabajo a «${[ch.title, ch.details].filter(Boolean).join(' · ')}»` : null,
             ch.note,
           ].filter(Boolean);
           const summary = `Sin aplicar, no estaba claro: ${what.join(', ')}`;
@@ -124,17 +128,22 @@ export class AutoChangesService {
           await this.log(o.id, conv.id, 'note', null, summary.slice(0, 300), ch.quote, seenUntil);
           continue;
         }
-        const patch: { status?: WorkOrderStatus; dueDate?: string; total?: number } = {};
+        const patch: { status?: WorkOrderStatus; dueDate?: string; total?: number; title?: string; details?: string | null } = {};
         if (ch.status && ch.status !== o.status) patch.status = ch.status;
         if (ch.dueDate && ch.dueDate !== o.dueDate) patch.dueDate = ch.dueDate;
         const totalOk = ch.total != null && ch.total !== o.total && ch.total >= o.paid;
         if (totalOk) patch.total = ch.total!;
+        const title = ch.title ?? o.title;
+        const details = ch.details ?? o.details;
+        const jobChanged = title !== o.title || details !== o.details;
+        if (jobChanged) Object.assign(patch, { title, details });
         if (Object.keys(patch).length) {
           await this.orders.update(o.id, patch);
           await this.orders.addNote(o.id, `Cambio automático por WhatsApp.${quoted(ch.quote)}`.slice(0, 1000));
           if (patch.status) await this.log(o.id, conv.id, 'status', o.status, patch.status, ch.quote, seenUntil);
           if (patch.dueDate) await this.log(o.id, conv.id, 'due_date', o.dueDate, patch.dueDate, ch.quote, seenUntil);
           if (patch.total != null) await this.log(o.id, conv.id, 'total', o.total == null ? null : String(o.total), String(patch.total), ch.quote, seenUntil);
+          if (jobChanged) await this.log(o.id, conv.id, 'details', job(o.title, o.details), job(title, details), ch.quote, seenUntil);
           Object.assign(o, patch);
         }
         const notes = [
@@ -183,6 +192,7 @@ export class AutoChangesService {
         number: workOrders.number,
         customerName: workOrders.customerName,
         title: workOrders.title,
+        details: workOrders.details,
         status: workOrders.status,
         dueDate: workOrders.dueDate,
         total: workOrders.total,
@@ -208,17 +218,21 @@ export class AutoChangesService {
   }
 
   /** Sólo se deshace si el pedido sigue como lo dejó WhatsApp (si alguien ya lo tocó, manda lo que hizo esa persona) */
-  private stillApplies(kind: Kind, to: string | null, o: { status: WorkOrderStatus; dueDate: string | null; total: number | null }) {
+  private stillApplies(kind: Kind, to: string | null, o: { status: WorkOrderStatus; dueDate: string | null; total: number | null; title: string; details: string | null }) {
     if (kind === 'created') return o.status === to;
     if (kind === 'status') return o.status === to;
     if (kind === 'due_date') return o.dueDate === to;
     if (kind === 'total') return o.total != null && String(o.total) === to;
+    if (kind === 'details') return job(o.title, o.details) === to;
     return false;
   }
 
   async undo(id: string, userId?: string) {
     const [row] = await this.db
-      .select({ c: waAutoChanges, o: { status: workOrders.status, dueDate: workOrders.dueDate, total: workOrders.total, paid: workOrders.paid, number: workOrders.number, customerName: workOrders.customerName } })
+      .select({
+        c: waAutoChanges,
+        o: { status: workOrders.status, dueDate: workOrders.dueDate, total: workOrders.total, paid: workOrders.paid, number: workOrders.number, customerName: workOrders.customerName, title: workOrders.title, details: workOrders.details },
+      })
       .from(waAutoChanges)
       .innerJoin(workOrders, eq(workOrders.id, waAutoChanges.orderId))
       .where(eq(waAutoChanges.id, id));
@@ -249,6 +263,9 @@ export class AutoChangesService {
         const before = c.fromValue == null ? null : Number(c.fromValue);
         if (before != null && before < o.paid) throw new BadRequestException(`Ya hay ${money(o.paid)} cobrados: el precio anterior es menor. Cambialo a mano.`);
         await this.orders.update(c.orderId, { total: before }, userId);
+      } else if (kind === 'details') {
+        const before = JSON.parse(c.fromValue ?? '{}') as { title?: string; details?: string | null };
+        if (before.title) await this.orders.update(c.orderId, { title: before.title, details: before.details ?? null }, userId);
       }
     } catch (err) {
       await this.db.update(waAutoChanges).set({ undoneAt: null, undoneBy: null }).where(eq(waAutoChanges.id, id));

@@ -259,7 +259,17 @@ export class ChatReaderService implements OnApplicationBootstrap, OnApplicationS
       .where(and(eq(waOrderDrafts.conversationId, c.id), isNotNull(waOrderDrafts.orderId)));
     const ids = linked.map((r) => r.id).filter((id): id is string => !!id);
     const rows = await this.db
-      .select({ id: workOrders.id, number: workOrders.number, title: workOrders.title, status: workOrders.status, phone: workOrders.phone, dueDate: workOrders.dueDate, total: workOrders.total, paid: workOrders.paid })
+      .select({
+        id: workOrders.id,
+        number: workOrders.number,
+        title: workOrders.title,
+        details: workOrders.details,
+        status: workOrders.status,
+        phone: workOrders.phone,
+        dueDate: workOrders.dueDate,
+        total: workOrders.total,
+        paid: workOrders.paid,
+      })
       .from(workOrders)
       .where(and(notInArray(workOrders.status, ['DELIVERED', 'CANCELLED']), ids.length ? or(isNotNull(workOrders.phone), inArray(workOrders.id, ids)) : isNotNull(workOrders.phone)))
       .orderBy(desc(workOrders.number))
@@ -267,7 +277,10 @@ export class ChatReaderService implements OnApplicationBootstrap, OnApplicationS
     const fromChat = new Set(ids);
     const list = rows.filter((o) => fromChat.has(o.id) || (o.phone && waPhone(o.phone) === c.phone)).slice(0, 10);
     const text = list
-      .map((o) => `#${String(o.number).padStart(4, '0')} · ${o.title} (${ORDER_STATUS_LABEL[o.status]}${o.dueDate ? `, para el ${o.dueDate}` : ''}${o.total != null ? `, $${o.total.toLocaleString('es-AR')}` : ''})`)
+      .map(
+        (o) =>
+          `#${String(o.number).padStart(4, '0')} · ${o.title}${o.details ? ` · ${o.details.replace(/\s+/g, ' ').slice(0, 160)}` : ''} (${ORDER_STATUS_LABEL[o.status]}${o.dueDate ? `, para el ${o.dueDate}` : ''}${o.total != null ? `, $${o.total.toLocaleString('es-AR')}` : ''})`,
+      )
       .join('\n');
     return { list: list.map(({ phone: _phone, ...o }) => o), text };
   }
