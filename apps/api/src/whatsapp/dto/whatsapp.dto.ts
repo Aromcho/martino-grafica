@@ -25,6 +25,7 @@ export class WhatsappSettingsDto {
   @IsOptional() @IsInt() @Min(1) @Max(180) retentionDays?: number;
   @IsOptional() @IsString() @MinLength(3, { message: 'La frase tiene que tener al menos 3 letras' }) @MaxLength(60) confirmPhrase?: string;
   @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Hora inválida' }) digestTime?: string;
+  @IsOptional() @IsBoolean() autoApply?: boolean;
 }
 
 /** Un mensaje (o un pedazo de charla) pegado en el panel para armar la sugerencia */

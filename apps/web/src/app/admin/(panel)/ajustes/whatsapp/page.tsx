@@ -82,7 +82,13 @@ export default function WhatsappSettingsPage() {
           tone={st.ai ? 'ok' : 'wait'}
           title="Lectura con IA"
           value={st.ai ? 'Activa' : 'Falta activarla'}
-          text={st.ai ? 'Lee el mensaje y arma el pedido sola. Siempre lo aprueba una persona.' : 'Hasta entonces, cada sugerencia se completa a mano con el mensaje a la vista.'}
+          text={
+            st.ai
+              ? st.settings.autoApply
+                ? 'Carga los pedidos y los mueve sola. Lo que no tiene claro queda para revisar.'
+                : 'Lee el mensaje y arma el pedido. Siempre lo aprueba una persona.'
+              : 'Hasta entonces, cada sugerencia se completa a mano con el mensaje a la vista.'
+          }
         />
         <StatusTile icon={MessageCircle} tone="ok" title="Sugerencias para revisar" value={waiting ? String(waiting) : 'Ninguna'} text={waiting ? 'Están arriba del tablero de Pedidos.' : 'Cuando haya, aparecen arriba del tablero de Pedidos.'} />
       </div>
@@ -90,7 +96,7 @@ export default function WhatsappSettingsPage() {
       <fieldset disabled={!isAdmin} className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
           <Card title="Chats que no se leen">
-            <Field label="Un número por renglón" hint="Personales, familia y proveedores. Con código de área, por ejemplo 2255 12-3456. De estos chats no se guarda nada.">
+            <Field label="Un número por renglón" hint="Personales, familia y proveedores. Con código de área, por ejemplo 2255 12-3456. De estos chats no se guarda nada. Igual, si la IA ve que un chat es de un proveedor o personal, no toca pedidos.">
               <LinesInput value={s.excludedNumbers} onChange={(v) => set('excludedNumbers', v)} placeholder={'2255 12-3456\n11 1234-5678'} rows={6} />
             </Field>
           </Card>
@@ -103,7 +109,15 @@ export default function WhatsappSettingsPage() {
         <div className="min-w-0 space-y-5">
           <Card title="Lectura de los chats">
             {st.configured ? (
-              <Switch checked={s.enabled} onChange={(v) => set('enabled', v)} label="Leer los chats del taller" hint="Apagado no se guarda ningún mensaje." />
+              <div className="space-y-4">
+                <Switch checked={s.enabled} onChange={(v) => set('enabled', v)} label="Leer los chats del taller" hint="Apagado no se guarda ningún mensaje." />
+                <Switch
+                  checked={s.autoApply}
+                  onChange={(v) => set('autoApply', v)}
+                  label="Actualizar los pedidos solos"
+                  hint="Carga los pedidos nuevos y los mueve de estado según el chat (confirmado, en producción, listo, entregado, cancelado). Cada cambio se puede deshacer en Pedidos. Apagado, todo queda como sugerencia para aprobar."
+                />
+              </div>
             ) : (
               <p className="rounded-lg bg-liner px-3.5 py-3 text-sm text-ink/80">Se va a poder encender cuando el número del taller quede conectado. Lo que cargues en esta pantalla ya queda guardado para ese momento.</p>
             )}

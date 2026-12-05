@@ -591,6 +591,26 @@ export interface WhatsappSettings {
   retentionDays: number;
   confirmPhrase: string;
   digestTime: string;
+  /** Lo que la IA lee con seguridad se aplica solo en los pedidos */
+  autoApply: boolean;
+}
+
+/** Algo que la lectura de WhatsApp hizo sola en un pedido */
+export interface WaAutoChange {
+  id: string;
+  kind: 'created' | 'status' | 'due_date' | 'total' | 'details' | 'note';
+  from: string | null;
+  to: string | null;
+  /** Lo que dijo el chat */
+  quote: string | null;
+  createdAt: string;
+  undoneAt: string | null;
+  canUndo: boolean;
+  order: { id: string; ref: string; customerName: string; title: string; status: WorkOrderStatus };
+}
+
+export interface WaAutoChangeList {
+  items: WaAutoChange[];
 }
 
 export interface WhatsappStatus {

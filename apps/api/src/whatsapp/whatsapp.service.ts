@@ -53,11 +53,14 @@ export class WhatsappService implements OnApplicationBootstrap, OnApplicationShu
       retentionDays: Number.isFinite(days) ? Math.min(180, Math.max(1, days)) : DEFAULT_WA_SETTINGS.retentionDays,
       confirmPhrase: (typeof s.confirmPhrase === 'string' && s.confirmPhrase.trim().slice(0, 60)) || DEFAULT_WA_SETTINGS.confirmPhrase,
       digestTime: typeof s.digestTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.digestTime) ? s.digestTime : DEFAULT_WA_SETTINGS.digestTime,
+      autoApply: s.autoApply !== false,
     };
   }
 
   async saveSettings(patch: Partial<WhatsappSettings>) {
-    const next = this.normalize({ ...(await this.settings()), ...patch });
+    // Lo que no vino no se toca (el DTO trae los campos que faltan como undefined)
+    const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Partial<WhatsappSettings>;
+    const next = this.normalize({ ...(await this.settings()), ...given });
     await this.business.setSetting(SETTINGS_KEY, next);
     // Un contacto que pasa a excluido deja de estar guardado
     if (next.excludedNumbers.length) await this.db.delete(waConversations).where(inArray(waConversations.phone, next.excludedNumbers));

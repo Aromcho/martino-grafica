@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AnalyzerService } from './analyzer.service';
+import { AutoChangesController } from './auto-changes.controller';
+import { AutoChangesService } from './auto-changes.service';
 import { DraftsController } from './drafts.controller';
 import { DraftsService } from './drafts.service';
 import { IntakeController, IntakeTokenGuard } from './intake.controller';
@@ -18,7 +20,7 @@ import { WhatsappService } from './whatsapp.service';
  * La bandeja de sugerencias funciona igual: se puede pegar un mensaje en el panel y aprobarlo como pedido.
  */
 @Module({
-  controllers: [WhatsappController, DraftsController, IntakeController],
+  controllers: [WhatsappController, DraftsController, IntakeController, AutoChangesController],
   providers: [
     {
       provide: WHATSAPP_PROVIDER,
@@ -34,6 +36,7 @@ import { WhatsappService } from './whatsapp.service';
     DraftsService,
     TranscriberService,
     ChatReaderService,
+    AutoChangesService,
     IntakeTokenGuard,
   ],
   exports: [WhatsappService, DraftsService],
